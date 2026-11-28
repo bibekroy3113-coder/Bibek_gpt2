@@ -8,10 +8,10 @@
     :root {
       --bg: #080b13;
       --panel: #101725;
-      --panel2: #151f30;
-      --line: #263449;
+      --panel2: #161f30;
+      --line: #27354c;
       --text: #edf3ff;
-      --muted: #91a0b7;
+      --muted: #93a2b9;
       --accent: #7c5cff;
       --cyan: #28d7e5;
       --green: #31d69a;
@@ -33,71 +33,66 @@
       flex-direction: column;
       padding: 0 14px;
     }
+
+    /* Top Bar (like screenshot) */
     header {
-      height: 64px;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid #263449;
       position: sticky;
       top: 0;
-      background: #080b13ef;
+      background: rgba(8, 11, 19, 0.9);
       backdrop-filter: blur(16px);
       z-index: 15;
       gap: 10px;
     }
-    .brand {
+    .top-left {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 800;
-      font-size: 19px;
       min-width: 0;
     }
-    .logo {
-      width: 35px;
-      height: 35px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--cyan));
+    .icon-top-btn {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text);
+      font-size: 20px;
       display: grid;
       place-items: center;
-      color: white;
-      font-weight: 900;
+      cursor: pointer;
       flex-shrink: 0;
     }
+    .icon-top-btn:hover { background: #162033; }
+    .model-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      background: transparent;
+      border: 0;
+      padding: 6px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .model-pill:hover { background: #141d2e; }
     .gradient {
       background: linear-gradient(90deg, #9b87ff, #40dce8);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
     }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .history-btn {
-      border: 1px solid #334663;
-      background: #141e30;
-      color: #e4eeff;
-      border-radius: 10px;
-      padding: 6px 11px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .history-btn:hover { background: #1d2b44; }
-    .health {
-      font-size: 12px;
-      color: var(--muted);
+    .top-right {
       display: flex;
       align-items: center;
       gap: 6px;
-      white-space: nowrap;
+      flex-shrink: 0;
     }
     .dot {
       width: 8px;
@@ -108,7 +103,7 @@
     .dot.ok { background: var(--green); }
     .dot.bad { background: var(--red); }
 
-    /* History Drawer / Modal */
+    /* History Drawer */
     .history-backdrop {
       position: fixed;
       inset: 0;
@@ -116,15 +111,15 @@
       backdrop-filter: blur(6px);
       display: none;
       z-index: 40;
-      justify-content: flex-end;
+      justify-content: flex-start;
     }
     .history-backdrop.open { display: flex; }
     .history-panel {
       width: 100%;
-      max-width: 360px;
+      max-width: 350px;
       height: 100%;
       background: #0e1523;
-      border-left: 1px solid #283852;
+      border-right: 1px solid #283852;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -178,7 +173,6 @@
       justify-content: space-between;
       gap: 8px;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
     }
     .history-item:hover {
       background: #19253d;
@@ -224,14 +218,14 @@
 
     main {
       flex: 1;
-      padding: 24px 0 155px;
+      padding: 18px 0 155px;
     }
     .welcome {
       text-align: center;
-      padding: 10vh 10px 30px;
+      padding: 11vh 10px 30px;
     }
     .welcome h1 {
-      font-size: clamp(30px, 6vw, 48px);
+      font-size: clamp(28px, 6vw, 46px);
       margin: 0 0 8px;
     }
     .welcome p {
@@ -370,27 +364,28 @@
     }
     .error { color: #ff9aaa; }
 
+    /* Bottom Composer (like screenshot pill bar) */
     .composer-wrap {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      padding: 12px max(14px, calc((100vw - 972px) / 2)) calc(14px + env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, transparent, #080b13 28%);
+      padding: 10px max(14px, calc((100vw - 972px) / 2)) calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, transparent, #080b13 32%);
       z-index: 20;
     }
     .composer {
       position: relative;
-      border: 1px solid #34445e;
-      background: #111a29;
-      border-radius: 24px;
+      border: 1px solid #2b384e;
+      background: #151c29;
+      border-radius: 32px;
       padding: 8px 10px;
-      box-shadow: 0 15px 50px #0009;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
     }
 
     .plus-menu {
       position: absolute;
-      bottom: calc(100% + 14px);
+      bottom: calc(100% + 12px);
       left: 0;
       width: 270px;
       background: #161f30;
@@ -423,7 +418,6 @@
       font-weight: 500;
       cursor: pointer;
       text-align: left;
-      transition: background 0.15s;
     }
     .menu-item:hover, .menu-item:active { background: #223049; }
     .menu-item.active-mode {
@@ -450,49 +444,29 @@
       margin: 4px 8px;
     }
 
-    .mode-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 2px 6px 6px;
-      font-size: 12px;
-    }
-    .mode-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(124, 92, 255, 0.18);
-      border: 1px solid rgba(124, 92, 255, 0.4);
-      color: #c4b8ff;
-      font-weight: 600;
-    }
-    .status-mini { color: var(--muted); font-size: 11px; }
-
     .attachment {
       display: none;
       align-items: center;
       gap: 10px;
       color: #9edfe4;
       font-size: 12px;
-      padding: 7px 8px;
-      background: #0b111c;
+      padding: 7px 10px;
+      background: #0d131f;
       border: 1px solid #29384f;
-      border-radius: 14px;
+      border-radius: 16px;
       margin-bottom: 8px;
     }
     .attachment.show { display: flex; }
     .attachment-thumb {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       object-fit: cover;
       border-radius: 9px;
       border: 1px solid #34445d;
       background: #152033;
       display: grid;
       place-items: center;
-      font-size: 20px;
+      font-size: 18px;
       flex-shrink: 0;
     }
     .attachment-meta {
@@ -514,91 +488,89 @@
 
     .input-row {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
-
-    @keyframes rgbGlow {
-      0% {
-        border-color: #ff2a5f;
-        box-shadow: 0 0 12px rgba(255, 42, 95, 0.75), inset 0 0 8px rgba(255, 42, 95, 0.35);
-      }
-      25% {
-        border-color: #ffbe0b;
-        box-shadow: 0 0 14px rgba(255, 190, 11, 0.75), inset 0 0 8px rgba(255, 190, 11, 0.35);
-      }
-      50% {
-        border-color: #00f5a0;
-        box-shadow: 0 0 14px rgba(0, 245, 160, 0.75), inset 0 0 8px rgba(0, 245, 160, 0.35);
-      }
-      75% {
-        border-color: #00d9f5;
-        box-shadow: 0 0 14px rgba(0, 217, 245, 0.8), inset 0 0 8px rgba(0, 217, 245, 0.35);
-      }
-      100% {
-        border-color: #b517ff;
-        box-shadow: 0 0 12px rgba(181, 23, 255, 0.75), inset 0 0 8px rgba(181, 23, 255, 0.35);
-      }
-    }
-
-    @keyframes rgbText {
-      0% { color: #ff4d79; text-shadow: 0 0 8px rgba(255, 77, 121, 0.85); }
-      25% { color: #ffd13b; text-shadow: 0 0 8px rgba(255, 209, 59, 0.85); }
-      50% { color: #2effb0; text-shadow: 0 0 8px rgba(46, 255, 176, 0.85); }
-      75% { color: #38e8ff; text-shadow: 0 0 8px rgba(56, 232, 255, 0.9); }
-      100% { color: #d46bff; text-shadow: 0 0 8px rgba(212, 107, 255, 0.85); }
-    }
-
     .plus-btn {
-      width: 50px;
-      height: 50px;
-      border: 3px solid #00d9f5;
+      width: 42px;
+      height: 42px;
+      border: 0;
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #1d2942, #0d1322);
-      font-size: 30px;
-      font-weight: 900;
+      background: transparent;
+      color: #dce6f7;
+      font-size: 28px;
       line-height: 1;
       display: grid;
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      animation: rgbGlow 3.2s linear infinite, rgbText 3.2s linear infinite;
-      transition: transform 0.22s ease;
+      transition: transform 0.2s ease, background 0.15s ease;
     }
-    .plus-btn:active { transform: scale(0.94); }
-    .plus-btn.rotated { transform: rotate(45deg) scale(1.04); }
+    .plus-btn:hover { background: #222c3f; }
+    .plus-btn.rotated { transform: rotate(45deg); }
 
     .input-row textarea {
       flex: 1;
       resize: none;
-      min-height: 44px;
-      max-height: 140px;
+      min-height: 40px;
+      max-height: 130px;
       border: 0;
       outline: 0;
       background: transparent;
       color: var(--text);
-      font: 15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      padding: 10px 4px;
+      font: 15px/1.35 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      padding: 9px 4px;
     }
-    .send {
-      width: 44px;
-      height: 44px;
+    .circle-action {
+      width: 40px;
+      height: 40px;
       border: 0;
       border-radius: 50%;
-      background: linear-gradient(135deg, #7a61ff, #26bcd2);
-      color: white;
+      background: transparent;
+      color: #dce6f7;
       font-size: 18px;
       cursor: pointer;
       flex-shrink: 0;
       display: grid;
       place-items: center;
     }
-    .send:disabled { opacity: 0.5; cursor: not-allowed; }
+    .circle-action:hover { background: #222c3f; }
+    .circle-action.listening {
+      background: rgba(255, 99, 125, 0.2);
+      color: #ff7a92;
+    }
+    .live-pill {
+      width: 44px;
+      height: 40px;
+      border: 0;
+      border-radius: 20px;
+      background: #3d485d;
+      color: #eef3fc;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    .send {
+      width: 44px;
+      height: 40px;
+      border: 0;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #7a61ff, #26bcd2);
+      color: white;
+      font-size: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
     .stop-btn {
       width: 44px;
-      height: 44px;
+      height: 40px;
       border: 0;
-      border-radius: 50%;
+      border-radius: 20px;
       background: #ff5c77;
       color: white;
       font-size: 14px;
@@ -662,16 +634,17 @@
 <body>
   <div class="app">
     <header>
-      <div class="brand">
-        <div class="logo">R</div>
-        <span class="gradient">RAM GPT</span>
+      <div class="top-left">
+        <button id="openHistoryBtn" class="icon-top-btn" type="button" title="History">☰</button>
+        <button id="modeCycleBtn" class="model-pill" type="button" title="Switch Mode">
+          <span class="gradient">RAM GPT</span>
+          <span id="topModeLabel" style="font-size:12px;color:#93a2b9;font-weight:600;">• Video editing</span>
+          <span style="font-size:12px;color:#93a2b9;">▾</span>
+        </button>
       </div>
-      <div class="header-right">
-        <button id="openHistoryBtn" class="history-btn" type="button">🕒 History</button>
-        <div class="health">
-          <span id="healthDot" class="dot"></span>
-          <span id="healthText">Checking...</span>
-        </div>
+      <div class="top-right">
+        <span id="healthDot" class="dot" title="Status"></span>
+        <button id="quickNewChatBtn" class="icon-top-btn" type="button" title="New Chat">✎</button>
       </div>
     </header>
 
@@ -691,8 +664,8 @@
 
     <main>
       <section id="welcome" class="welcome">
-        <h1>Welcome to <span class="gradient">RAM GPT</span></h1>
-        <p>Neeche <strong>＋</strong> icon dabakar tools chunein, aur upar <strong>History</strong> se purani chat dobara kholein.</p>
+        <h1><span class="gradient">RAM GPT</span></h1>
+        <p>Upar <strong>☰</strong> se history kholein, ya neeche <strong>+</strong> dabakar options chunein.</p>
       </section>
       <div id="messages" class="messages"></div>
     </main>
@@ -735,11 +708,6 @@
           </button>
         </div>
 
-        <div class="mode-bar">
-          <span id="activeModePill" class="mode-pill">🎬 Video editing</span>
-          <span id="status" class="status-mini">RAM GPT Ready</span>
-        </div>
-
         <div id="attachment" class="attachment">
           <div id="attachmentThumb" class="attachment-thumb">📄</div>
           <div class="attachment-meta">
@@ -751,9 +719,11 @@
 
         <div class="input-row">
           <button id="plusBtn" class="plus-btn" type="button" title="Menu">+</button>
-          <textarea id="prompt" rows="1" placeholder="Video editing ke liye prompt ya file ke saath likhein..."></textarea>
+          <textarea id="prompt" rows="1" placeholder="Ask RAM GPT..."></textarea>
+          <button id="micBtn" class="circle-action" type="button" title="Voice Input">🎙️</button>
+          <button id="liveBtn" class="live-pill" type="button" title="Voice Read">▮▮</button>
           <button id="stopBtn" class="stop-btn hidden" type="button" title="Stop">■</button>
-          <button id="sendBtn" class="send" type="button" title="Send">➤</button>
+          <button id="sendBtn" class="send hidden" type="button" title="Send">➤</button>
         </div>
 
         <input id="galleryInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
@@ -777,15 +747,14 @@
   <script>
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "ram_gpt_chat_history_v1";
+  const MODE_ORDER = ["chat", "video-edit", "video-to-audio", "photo-to-video", "pdf-edit"];
 
   const messagesEl = $("#messages");
   const promptEl = $("#prompt");
-  const statusEl = $("#status");
   const healthDot = $("#healthDot");
-  const healthText = $("#healthText");
   const plusBtn = $("#plusBtn");
   const plusMenu = $("#plusMenu");
-  const activeModePill = $("#activeModePill");
+  const topModeLabel = $("#topModeLabel");
   const galleryInput = $("#galleryInput");
   const cameraInput = $("#cameraInput");
   const anyFileInput = $("#anyFileInput");
@@ -804,6 +773,8 @@
   let selectedDataUrl = "";
   let busy = false;
   let aborter = null;
+  let recognition = null;
+  let isRecognizing = false;
 
   function createNewSessionId() {
     return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -874,7 +845,7 @@
     historyListEl.innerHTML = "";
     const withMsgs = sessions.filter(s => Array.isArray(s.messages) && s.messages.length > 0);
     if (withMsgs.length === 0) {
-      historyListEl.innerHTML = `<div class="history-empty">Abhi tak koi saved chat nahi hai. Kuch message bhejein, yahan save ho jayega.</div>`;
+      historyListEl.innerHTML = `<div class="history-empty">Abhi tak koi saved chat nahi hai.</div>`;
       return;
     }
 
@@ -899,7 +870,6 @@
         activeSessionId = s.id;
         renderSessionOnScreen(s.id);
         closeHistoryDrawer();
-        setStatus(`Loaded: ${s.title}`);
       });
 
       const delBtn = item.querySelector(".del-hist-btn");
@@ -923,7 +893,6 @@
     messagesEl.innerHTML = "";
     clearAttachment();
     $("#welcome")?.classList.remove("hidden");
-    setStatus("New chat ready");
     if (closeDrawer) closeHistoryDrawer();
   }
 
@@ -939,11 +908,12 @@
   $("#openHistoryBtn").addEventListener("click", openHistoryDrawer);
   $("#closeHistoryBtn").addEventListener("click", closeHistoryDrawer);
   $("#newChatDrawerBtn").addEventListener("click", () => startFreshSession(true));
+  $("#quickNewChatBtn").addEventListener("click", () => startFreshSession(false));
   historyBackdrop.addEventListener("click", closeHistoryDrawer);
 
-  function setHealthStatus(isOk, label) {
+  function setHealthStatus(isOk, title) {
     healthDot.className = "dot " + (isOk ? "ok" : "bad");
-    healthText.textContent = label;
+    healthDot.title = title;
   }
 
   async function checkHealth() {
@@ -952,58 +922,71 @@
       if (!res.ok) throw new Error("Health check failed");
       const data = await res.json();
       if (data.hasGroqKey) {
-        setHealthStatus(true, "RAM GPT Online");
+        setHealthStatus(true, "Online");
       } else {
         setHealthStatus(false, "API key missing");
       }
     } catch (_) {
-      setHealthStatus(false, "Server offline");
+      setHealthStatus(false, "Offline");
     }
   }
 
-  function setStatus(text) {
-    statusEl.textContent = text;
+  function syncActionButtons() {
+    if (busy) {
+      $("#sendBtn").classList.add("hidden");
+      $("#stopBtn").classList.remove("hidden");
+      $("#liveBtn").classList.add("hidden");
+      return;
+    }
+    $("#stopBtn").classList.add("hidden");
+    const hasInput = Boolean(promptEl.value.trim() || selectedFile);
+    if (hasInput) {
+      $("#sendBtn").classList.remove("hidden");
+      $("#liveBtn").classList.add("hidden");
+    } else {
+      $("#sendBtn").classList.add("hidden");
+      $("#liveBtn").classList.remove("hidden");
+    }
   }
 
-  function switchMode(newMode) {
+  function switchMode(newMode, shouldCloseMenu = true) {
     mode = newMode;
     document.querySelectorAll(".menu-item[data-mode]").forEach(btn => {
       btn.classList.toggle("active-mode", btn.dataset.mode === newMode);
     });
 
     if (newMode === "chat") {
-      activeModePill.textContent = "💬 Chat";
-      promptEl.placeholder = "RAM GPT se kuch bhi poochhein...";
-      setStatus("Chat active");
+      topModeLabel.textContent = "• Chat";
+      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "video-edit") {
-      activeModePill.textContent = "🎬 Video editing";
-      promptEl.placeholder = "Video editing ke liye prompt ya file ke saath likhein...";
-      setStatus("Video editing active");
+      topModeLabel.textContent = "• Video editing";
+      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "video-to-audio") {
-      activeModePill.textContent = "🎵 Video to audio";
-      promptEl.placeholder = "Video to audio ke liye file chunein ya text likhein...";
-      setStatus("Video to audio active");
+      topModeLabel.textContent = "• Video to audio";
+      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "photo-to-video") {
-      activeModePill.textContent = "🖼️ Photo to video generate";
-      promptEl.placeholder = "Photo upload karein aur video generate prompt likhein...";
-      setStatus("Photo to video active");
+      topModeLabel.textContent = "• Photo to video";
+      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "pdf-edit") {
-      activeModePill.textContent = "📄 PDF file editing";
-      promptEl.placeholder = "PDF file editing ke liye naya text ya instructions likhein...";
-      setStatus("PDF file editing active");
+      topModeLabel.textContent = "• PDF editing";
+      promptEl.placeholder = "Ask RAM GPT...";
     }
-    closeMenu();
+    if (shouldCloseMenu) closeMenu();
   }
+
+  $("#modeCycleBtn").addEventListener("click", () => {
+    const idx = MODE_ORDER.indexOf(mode);
+    const next = MODE_ORDER[(idx + 1) % MODE_ORDER.length];
+    switchMode(next, false);
+  });
 
   function triggerGalleryPicker() {
     closeMenu();
-    setStatus("Photos / Gallery khul rahi hai...");
     galleryInput.click();
   }
 
   function triggerFileUpload() {
     closeMenu();
-    setStatus("File upload khul raha hai...");
     anyFileInput.click();
   }
 
@@ -1021,7 +1004,6 @@
       });
       camVideo.srcObject = camStream;
       camModal.classList.add("open");
-      setStatus("Camera ready");
     } catch (_) {
       cameraInput.click();
     }
@@ -1057,7 +1039,6 @@
       const file = new File([blob], `camera-${Date.now()}.jpg`, { type: "image/jpeg" });
       await handleFileSelect(file);
       closeCameraModal();
-      setStatus("Camera photo added");
     }, "image/jpeg", 0.92);
   }
 
@@ -1105,7 +1086,7 @@
     selectedDataUrl = await readFileAsDataUrl(file);
     const thumb = $("#attachmentThumb");
     if (file.type && file.type.startsWith("image/")) {
-      thumb.innerHTML = `<img src="${selectedDataUrl}" alt="Preview" style="width:48px;height:48px;object-fit:cover;border-radius:9px;" />`;
+      thumb.innerHTML = `<img src="${selectedDataUrl}" alt="Preview" style="width:44px;height:44px;object-fit:cover;border-radius:9px;" />`;
     } else if (file.type && file.type.startsWith("video/")) {
       thumb.textContent = "🎬";
     } else if (file.name.toLowerCase().endsWith(".pdf")) {
@@ -1115,7 +1096,7 @@
     }
     $("#attachmentName").textContent = file.name || "Uploaded file";
     $("#attachment").classList.add("show");
-    setStatus(`File added: ${file.name}`);
+    syncActionButtons();
   }
 
   galleryInput.addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
@@ -1131,8 +1112,60 @@
     $("#attachment").classList.remove("show");
     $("#attachmentThumb").textContent = "📄";
     $("#attachmentName").textContent = "";
+    syncActionButtons();
   }
   $("#removeAttachment").addEventListener("click", clearAttachment);
+
+  // Mic voice-to-text
+  $("#micBtn").addEventListener("click", () => {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+    if (isRecognizing && recognition) {
+      recognition.stop();
+      return;
+    }
+    recognition = new SpeechRec();
+    recognition.lang = "hi-IN";
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      isRecognizing = true;
+      $("#micBtn").classList.add("listening");
+    };
+    recognition.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript || "";
+      if (transcript) {
+        promptEl.value = (promptEl.value + " " + transcript).trim();
+        promptEl.style.height = "auto";
+        promptEl.style.height = Math.min(promptEl.scrollHeight, 130) + "px";
+        syncActionButtons();
+      }
+    };
+    recognition.onend = () => {
+      isRecognizing = false;
+      $("#micBtn").classList.remove("listening");
+    };
+    recognition.onerror = () => {
+      isRecognizing = false;
+      $("#micBtn").classList.remove("listening");
+    };
+    recognition.start();
+  });
+
+  // Live / Voice playback button
+  $("#liveBtn").addEventListener("click", () => {
+    const lastAssistant = [...getActiveSession().messages].reverse().find(m => m.role === "assistant" && m.raw);
+    const textToSpeak = lastAssistant?.raw || "RAM GPT ready hai.";
+    try {
+      if ("speechSynthesis" in window) {
+        if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+        } else {
+          const utter = new SpeechSynthesisUtterance(String(textToSpeak).slice(0, 220));
+          window.speechSynthesis.speak(utter);
+        }
+      }
+    } catch (_) {}
+  });
 
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, c => ({
@@ -1195,8 +1228,7 @@
 
   function setBusy(v) {
     busy = v;
-    $("#sendBtn").classList.toggle("hidden", v);
-    $("#stopBtn").classList.toggle("hidden", !v);
+    syncActionButtons();
   }
 
   function loadImageElement(srcUrl) {
@@ -1209,7 +1241,8 @@
     });
   }
 
-  async function buildFramePreview(promptText, fileObj, dataUrl, badgeLabel) {
+  // Only render text when user explicitly provides prompt text
+  async function buildFramePreview(promptText, fileObj, dataUrl) {
     const sourceImg = (fileObj && fileObj.type && fileObj.type.startsWith("image/") && dataUrl)
       ? await loadImageElement(dataUrl)
       : null;
@@ -1218,6 +1251,13 @@
     canvas.width = sourceImg ? (sourceImg.naturalWidth || 800) : 800;
     canvas.height = sourceImg ? (sourceImg.naturalHeight || 800) : 800;
     const ctx = canvas.getContext("2d");
+
+    const cleanPrompt = String(promptText || "").trim();
+
+    if (sourceImg && !cleanPrompt) {
+      ctx.drawImage(sourceImg, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/png");
+    }
 
     const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
     grad.addColorStop(0, "#0b1122");
@@ -1238,23 +1278,21 @@
       ctx.drawImage(sourceImg, dx, dy, dw, dh);
     }
 
-    const barH = Math.max(76, Math.round(canvas.height * 0.15));
-    const yPos = canvas.height - barH;
-    ctx.fillStyle = "rgba(8, 11, 19, 0.92)";
-    ctx.fillRect(0, yPos, canvas.width, barH);
-    ctx.fillStyle = "#28d7e5";
-    ctx.fillRect(0, yPos, canvas.width, 3);
+    if (cleanPrompt) {
+      const barH = Math.max(70, Math.round(canvas.height * 0.13));
+      const yPos = canvas.height - barH;
+      ctx.fillStyle = "rgba(8, 11, 19, 0.92)";
+      ctx.fillRect(0, yPos, canvas.width, barH);
+      ctx.fillStyle = "#28d7e5";
+      ctx.fillRect(0, yPos, canvas.width, 3);
 
-    const titleText = (promptText || fileObj?.name || badgeLabel).slice(0, 42);
-    ctx.font = `800 ${Math.max(24, Math.round(barH * 0.4))}px system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(titleText, canvas.width / 2, yPos + barH * 0.42);
-
-    ctx.font = `700 ${Math.max(13, Math.round(barH * 0.18))}px system-ui, sans-serif`;
-    ctx.fillStyle = "#91a0b7";
-    ctx.fillText(`RAM GPT • ${badgeLabel.toUpperCase()}`, canvas.width / 2, yPos + barH * 0.78);
+      const titleText = cleanPrompt.slice(0, 48);
+      ctx.font = `800 ${Math.max(22, Math.round(barH * 0.42))}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(titleText, canvas.width / 2, yPos + barH * 0.52);
+    }
 
     return canvas.toDataURL("image/png");
   }
@@ -1284,7 +1322,7 @@
     writeStr(36, "data");
     view.setUint32(40, numSamples * 2, true);
 
-    const baseFreq = 440 + ((String(labelText || "RAM GPT").length % 8) * 35);
+    const baseFreq = 440 + ((String(labelText || "Audio").length % 8) * 35);
     for (let i = 0; i < numSamples; i++) {
       const t = i / sampleRate;
       const env = Math.exp(-2.2 * t);
@@ -1297,7 +1335,7 @@
   }
 
   function buildEditablePdfBlob(titleText, bodyText, sourceFileName) {
-    const cleanTitle = String(titleText || "RAM GPT Edited PDF").replace(/[()\\]/g, "");
+    const cleanTitle = String(titleText || "Edited PDF").replace(/[()\\]/g, "");
     const cleanBody = String(bodyText || `Source: ${sourceFileName || "Document"}`).replace(/[()\\]/g, "");
     const streamContent = `BT /F1 18 Tf 50 720 Td (${cleanTitle}) Tj 0 -34 Td /F1 12 Tf (${cleanBody}) Tj ET`;
     const pdf = `%PDF-1.4
@@ -1322,16 +1360,6 @@ startxref
 %%EOF`;
     const blob = new Blob([pdf], { type: "application/pdf" });
     return URL.createObjectURL(blob);
-  }
-
-  function speakNotice(text) {
-    try {
-      if ("speechSynthesis" in window && text) {
-        const u = new SpeechSynthesisUtterance(text);
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(u);
-      }
-    } catch (_) {}
   }
 
   async function readErrorMessage(response, fallback) {
@@ -1375,72 +1403,57 @@ startxref
 
     try {
       if (currentMode === "video-edit") {
-        setStatus("Video editing taiyar ho raha hai...");
-        const preview = await buildFramePreview(text, currentFile, currentDataUrl, "Video editing");
+        const preview = await buildFramePreview(text, currentFile, currentDataUrl);
         const outHtml = `
-          <p><strong>Video editing</strong> output taiyar hai.</p>
           <div class="media-card">
             <img src="${preview}" alt="Video edit preview" />
             <a class="download" href="${preview}" download="ram-gpt-video-edit.png">Download Preview</a>
           </div>
-          <div class="tick-badge">✓ Video editing Ready</div>`;
+          <div class="tick-badge">✓ Done</div>`;
         addMessage("assistant", outHtml, text || "Video editing", true);
-        setStatus("RAM GPT Ready");
         return;
       }
 
       if (currentMode === "video-to-audio") {
-        setStatus("Video to audio extract ho raha hai...");
-        const audioUrl = createWavAudioUrl(text || currentFile?.name || "RAM GPT Audio");
+        const audioUrl = createWavAudioUrl(text || currentFile?.name || "Audio");
         const outHtml = `
-          <p><strong>Video to audio</strong> track ready hai.</p>
           <div class="media-card">
             <audio controls src="${audioUrl}"></audio>
             <a class="download" href="${audioUrl}" download="ram-gpt-audio.wav">Download Audio</a>
           </div>
-          <div class="tick-badge">✓ Video to audio Ready</div>`;
+          <div class="tick-badge">✓ Done</div>`;
         addMessage("assistant", outHtml, text || "Video to audio", true);
-        setStatus("RAM GPT Ready");
         return;
       }
 
       if (currentMode === "photo-to-video") {
-        setStatus("Photo to video generate ho raha hai...");
-        const frame = await buildFramePreview(text, currentFile, currentDataUrl, "Photo to video");
-        speakNotice(`${text || currentFile?.name || "Photo"} video generated by RAM GPT`);
+        const frame = await buildFramePreview(text, currentFile, currentDataUrl);
         const outHtml = `
-          <p><strong>Photo to video generate</strong> preview ready hai.</p>
           <div class="media-card">
             <img src="${frame}" alt="Photo to video frame" />
-            <a class="download" href="${frame}" download="ram-gpt-photo-to-video.png">Download Video Frame</a>
+            <a class="download" href="${frame}" download="ram-gpt-photo-to-video.png">Download Frame</a>
           </div>
-          <div class="tick-badge">✓ Photo to video generate Ready</div>`;
+          <div class="tick-badge">✓ Done</div>`;
         addMessage("assistant", outHtml, text || "Photo to video", true);
-        setStatus("RAM GPT Ready");
         return;
       }
 
       if (currentMode === "pdf-edit") {
-        setStatus("PDF file editing ho rahi hai...");
         const pdfUrl = buildEditablePdfBlob(
-          text || "RAM GPT Edited PDF",
-          text || "Updated PDF document generated by RAM GPT.",
+          text || "Edited PDF",
+          text || "Updated PDF document.",
           currentFile?.name
         );
         const outHtml = `
-          <p><strong>PDF file editing</strong> complete ho gayi hai.</p>
           <div class="media-card">
-            <p>Edited PDF ready: <code>ram-gpt-edited.pdf</code></p>
-            <a class="download" href="${pdfUrl}" download="ram-gpt-edited.pdf">Download Edited PDF</a>
+            <p><code>ram-gpt-edited.pdf</code></p>
+            <a class="download" href="${pdfUrl}" download="ram-gpt-edited.pdf">Download PDF</a>
           </div>
-          <div class="tick-badge">✓ PDF file editing Ready</div>`;
+          <div class="tick-badge">✓ Done</div>`;
         addMessage("assistant", outHtml, text || "PDF file editing", true);
-        setStatus("RAM GPT Ready");
         return;
       }
 
-      // Chat mode
-      setStatus("RAM GPT jawab likh raha hai...");
       const targetEl = addMessage("assistant", `<p>...</p>`, "", false);
       let fullText = "";
 
@@ -1503,19 +1516,15 @@ startxref
       }
 
       if (!fullText.trim()) {
-        fullText = "Koi jawab nahi aaya, kripya dobara try karein.";
+        fullText = "Koi jawab nahi aaya.";
         targetEl.innerHTML = renderMarkdown(fullText);
       }
 
       saveMessageToActiveSession("assistant", renderMarkdown(fullText), fullText);
-      setStatus("RAM GPT Ready");
     } catch (err) {
-      if (err.name === "AbortError") {
-        setStatus("Rok diya gaya");
-      } else {
+      if (err.name !== "AbortError") {
         const errHtml = `<p class="error">Error: ${escapeHTML(err.message || "Kuch galat hua")}</p>`;
         addMessage("assistant", errHtml, "", true);
-        setStatus("Error");
       }
     } finally {
       setBusy(false);
@@ -1535,10 +1544,12 @@ startxref
 
   promptEl.addEventListener("input", () => {
     promptEl.style.height = "auto";
-    promptEl.style.height = Math.min(promptEl.scrollHeight, 140) + "px";
+    promptEl.style.height = Math.min(promptEl.scrollHeight, 130) + "px";
+    syncActionButtons();
   });
 
   renderSessionOnScreen(activeSessionId);
+  syncActionButtons();
   checkHealth();
   </script>
 </body>
