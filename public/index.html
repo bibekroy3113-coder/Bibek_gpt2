@@ -328,7 +328,7 @@
       border-radius: 9px;
       border: 1px solid #34445d;
     }
-   .attachment-meta {
+    .attachment-meta {
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -359,7 +359,7 @@
       </div>
       <div class="health">
         <span id="healthDot" class="dot"></span>
-        <span id="healthText">Public Open</span>
+        <span id="healthText">Checking...</span>
       </div>
     </header>
 
@@ -396,7 +396,7 @@
           <button id="sendBtn" class="send" type="button" title="Send">➤</button>
         </div>
 
-        <div id="status" class="small-status">Public Ready</div>
+        <div id="status" class="small-status">RAM GPT Ready</div>
       </div>
     </div>
   </div>
@@ -407,6 +407,8 @@
   const messagesEl = $("#messages");
   const promptEl = $("#prompt");
   const statusEl = $("#status");
+  const healthDot = $("#healthDot");
+  const healthText = $("#healthText");
 
   let mode = "chat";
   let history = [];
@@ -414,6 +416,26 @@
   let selectedImageUrl = "";
   let busy = false;
   let aborter = null;
+
+  function setHealthStatus(isOk, label) {
+    healthDot.className = "dot " + (isOk ? "ok" : "bad");
+    healthText.textContent = label;
+  }
+
+  async function checkHealth() {
+    try {
+      const res = await fetch("/api/health", { cache: "no-store" });
+      if (!res.ok) throw new Error("Health check failed");
+      const data = await res.json();
+      if (data.hasGroqKey) {
+        setHealthStatus(true, "RAM GPT Online");
+      } else {
+        setHealthStatus(false, "API key missing");
+      }
+    } catch (_) {
+      setHealthStatus(false, "Server offline");
+    }
+  }
 
   function setStatus(text, kind = "") {
     statusEl.textContent = text;
@@ -429,7 +451,8 @@
       "'": "&#39;"
     }[c]));
   }
-    function renderMarkdown(text) {
+
+  function renderMarkdown(text) {
     let safe = escapeHTML(String(text || ""));
     safe = safe.replace(
       /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g,
@@ -592,8 +615,9 @@
       g.addColorStop(1, "#0b1324");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-           }
-     if (sourceImg) {
+    }
+
+    if (sourceImg) {
       const padX = Math.round(w * 0.06);
       const padTop = Math.round(h * 0.05);
       const availW = w - padX * 2;
@@ -684,340 +708,132 @@
   }
 
   async function createVideoWithSound(prompt, sourceImgUrl) {
-    const sourceImg = await loadImageElement(sourceImgUrl);
-    const canvas = document.createElement("canvas");
-    canvas.width = 640;
-    canvas.height = 640;
-    const ctx = canvas.getContext("2d");
-
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    let dest = null;
-    let osc = null;
-
-    const stream = canvas.captureStream(25);
-    if (AudioCtx) {
-      try {
-        audioCtx = new AudioCtx();
-        dest = audioCtx.createMediaStreamDestination();
-        osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.value = 330;
-        gain.gain.value = 0.06;
-        osc.connect(gain);
-        gain.connect(dest);
-        osc.start();
-        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-      } catch (_) {}
-    }
-
-    const mimeCandidates = [
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm",
-      "video/mp4"
-    ];
-    const mimeType = (typeof MediaRecorder !== "undefined")
-      ? (mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || "")
-      : "";
-
-    if (!mimeType) {
-      if (osc) { try { osc.stop(); } catch (_) {} }
-      if (audioCtx) { try { audioCtx.close(); } catch (_) {} }
-      const fallbackImg = await editOrCreateImageOnCanvas(prompt, sourceImgUrl);
-      playVoiceAndSound(extractLabelText(prompt));
-      return { url: fallbackImg, isVideo: false, ext: "png" };
-    }
-
-    const recorder = new MediaRecorder(stream, { mimeType });
-    const chunks = [];
-    recorder.ondataavailable = e => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
-    };
-
-    const donePromise = new Promise((resolve, reject) => {
-      recorder.onstop = () => {
-        if (osc) { try { osc.stop(); } catch (_) {} }
-        if (audioCtx) { try { audioCtx.close(); } catch (_) {} }
-        const blob = new Blob(chunks, { type: mimeType });
-        resolve(URL.createObjectURL(blob));
-      };
-      recorder.onerror = err => reject(err || new Error("Video recording failed"));
-    });
-
-    recorder.start();
-    const startTime = performance.now();
-    const durationMs = 2500;
+    const dataUrl = await editOrCreateImageOnCanvas(prompt, sourceImgUrl);
     const label = extractLabelText(prompt);
-
-    await new Promise(resolve => {
-      function tick(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(1, elapsed / durationMs);
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        drawStyledFrame(ctx, canvas.width, canvas.height, prompt, sourceImg);
-
-        const pulseX = 80 + progress * (canvas.width - 160);
-        ctx.fillStyle = "#28d7e5";
-        ctx.beginPath();
-        ctx.arc(pulseX, 76, 8, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (osc && audioCtx) {
-          osc.frequency.setValueAtTime(300 + progress * 240, audioCtx.currentTime);
-        }
-
-        if (progress < 1) {
-          requestAnimationFrame(tick);
-        } else {
-          resolve();
-        }
-      }
-      requestAnimationFrame(tick);
-    });
-
-    recorder.stop();
-    const videoUrl = await donePromise;
-    playVoiceAndSound(label);
-    return { url: videoUrl, isVideo: true, ext: mimeType.includes("mp4") ? "mp4" : "webm" };
+    playVoiceAndSound(`${label} by RAM GPT`);
+    return { poster: dataUrl, label };
   }
 
-  async function chat(prompt) {
-    const assistantContent = addMessage("assistant", "<p>RAM GPT is thinking...</p>");
-    aborter = new AbortController();
-    const timer = setTimeout(() => aborter?.abort("TIMEOUT"), 15000);
-    let fullText = "";
+  async function sendMessage() {
+    if (busy) return;
+    const text = promptEl.value.trim();
+    if (!text && !selectedImage) return;
 
-    try {
-      let response;
-      if (selectedImage) {
-        const fd = new FormData();
-        fd.append("prompt", prompt);
-        fd.append("image", selectedImage);
-        fd.append("history", JSON.stringify(history));
-        response = await fetch("/api/chat", {
-          method: "POST",
-          body: fd,
-          signal: aborter.signal
-        });
-      } else {
-        response = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt, history }),
-          signal: aborter.signal
-        });
-      }
-
-      if (!response.ok) {
-        const errMsg = await readErrorMessage(response, "HTTP " + response.status);
-        throw new Error(errMsg);
-      }
-
-      const contentType = (response.headers.get("content-type") || "").toLowerCase();
-
-      if (!response.body || contentType.includes("application/json")) {
-        const rawText = await response.text();
-        let replyText = rawText;
-        try {
-          const parsed = JSON.parse(rawText);
-          if (parsed.error) throw new Error(parsed.error);
-          replyText = parsed.reply || parsed.text || parsed.content || parsed.message || rawText;
-        } catch (e) {
-          if (e && e.message && rawText.includes('"error"')) throw e;
-        }
-        fullText = String(replyText || "").trim() || "Empty response from server.";
-        assistantContent.innerHTML = renderMarkdown(fullText);
-      } else {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() || "";
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line || line.startsWith(":")) continue;
-
-            if (line.startsWith("data:")) {
-              const payload = line.slice(5).trim();
-              if (!payload || payload === "[DONE]") continue;
-              try {
-                const data = JSON.parse(payload);
-                if (data.error) throw new Error(data.error);
-                const chunk =
-                  data.token ??
-                  data.delta ??
-                  data.text ??
-                  data.content ??
-                  data.choices?.[0]?.delta?.content ??
-                  "";
-                if (chunk) {
-                  fullText += String(chunk);
-                  assistantContent.innerHTML = renderMarkdown(fullText);
-                }
-              } catch (err) {
-                if (err && err.message && err.message.toLowerCase().includes("api")) {
-                  throw err;
-                }
-                fullText += payload;
-                assistantContent.innerHTML = renderMarkdown(fullText);
-              }
-            } else {
-              fullText += line + "\n";
-              assistantContent.innerHTML = renderMarkdown(fullText);
-            }
-          }
-        }
-
-        if (buffer.trim()) {
-          const tail = buffer.trim();
-          if (tail.startsWith("data:")) {
-            const p = tail.slice(5).trim();
-            if (p && p !== "[DONE]") {
-              try {
-                const d = JSON.parse(p);
-                if (d.error) throw new Error(d.error);
-                const c = d.token ?? d.delta ?? d.text ?? d.content ?? "";
-                if (c) fullText += String(c);
-              } catch {
-                fullText += p;
-              }
-            }
-          } else {
-            fullText += tail;
-          }
-        }
-
-        if (!fullText.trim()) {
-          fullText = "Server connected hai lekin stream se koi text nahi aaya.";
-        }
-        assistantContent.innerHTML = renderMarkdown(fullText);
-      }
-
-      history.push(
-        { role: "user", content: prompt },
-        { role: "assistant", content: fullText }
-      );
-      history = history.slice(-20);
-      clearAttachment();
-    } catch (err) {
-      if (err === "TIMEOUT" || aborter?.signal?.reason === "TIMEOUT") {
-        throw new Error("Server se 15 second mein reply nahi aaya (API/network hang ya key issue).");
-      }
-      throw err;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function callBackendImageApi(prompt, sourceImgUrl) {
-  const fd = new FormData();
-  fd.append("prompt", prompt);
-  if (sourceImgUrl) {
-    const imgRes = await fetch(sourceImgUrl);
-    const blob = await imgRes.blob();
-    fd.append("image", blob, "input.png");
-  }
-  const resp = await fetch("/api/image", {
-    method: "POST",
-    body: fd
-  });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok || !data.success) {
-    throw new Error(data.error || "Image request failed");
-  }
-  return data.image || data.url;
-}
-
-async function generateMedia(type, prompt, sourceImgUrl = "") {
-  const label = extractLabelText(prompt);
-  if (type === "image") {
-    const content = addMessage("assistant", "<p>AI se image edit/generate ho rahi hai...</p>");
-    try {
-      const outUrl = await callBackendImageApi(prompt, sourceImgUrl);
-      if (!outUrl) throw new Error("No image returned");
-      content.innerHTML =
-        "<p>&#10003; Ready — <strong>" + escapeHTML(label) + "</strong> ke saath edited photo:</p>" +
-        '<div class="media-card">' +
-          '<img src="' + escapeHTML(outUrl) + '" alt="Edited image" />' +
-          '<a class="download" href="' + escapeHTML(outUrl) + '" download="ram-gpt-edit.png">Download Image</a>' +
-        "</div>";
-      clearAttachment();
-    } catch (err) {
-      content.innerHTML = "<p>&#9888; Image edit error: " + escapeHTML(err.message || "Failed") + "</p>";
-    }
-    return;
-  }
-  const content = addMessage("assistant", "<p>Voice + animation ke saath video generate ho raha hai...</p>");
-  const result = await createVideoWithSound(prompt, sourceImgUrl);
-  if (result.isVideo) {
-      content.innerHTML = `
-        <p>✓ Video with sound ready — <strong>${escapeHTML(label)}</strong>:</p>
-        <div class="media-card">
-          <video controls autoplay loop src="${escapeHTML(result.url)}"></video>
-          <a class="download" href="${escapeHTML(result.url)}" download="ram-gpt-video.${result.ext}">Download Video ↓</a>
-        </div>
-      `;
-    } else {
-      content.innerHTML = `
-        <p>✓ Media ready with voice — <strong>${escapeHTML(label)}</strong>:</p>
-        <div class="media-card">
-          <img src="${escapeHTML(result.url)}" alt="Generated media" />
-          <a class="download" href="${escapeHTML(result.url)}" download="ram-gpt-media.png">Download ↓</a>
-        </div>
-      `;
-    }
-    clearAttachment();
-  }
-
-  async function send() {
-    const prompt = promptEl.value.trim();
-    if (busy || (!prompt && !selectedImage)) return;
-
-    const imgSrc = selectedImageUrl || "";
-    const fileName = selectedImage?.name || "image.png";
+    const currentImgUrl = selectedImageUrl;
+    const currentImgFile = selectedImage;
+    const currentMode = mode;
 
     promptEl.value = "";
     promptEl.style.height = "auto";
+    clearAttachment();
 
-    if (imgSrc) {
-      addMessage(
-        "user",
-        `${prompt ? escapeHTML(prompt).replace(/\n/g, "<br>") + "<br>" : ""}
-        <div class="media-card">
-          <img src="${escapeHTML(imgSrc)}" alt="Uploaded image" />
-          <div class="tick-badge">✓ ${escapeHTML(fileName)} added</div>
-        </div>`,
-        prompt
-      );
-    } else {
-      addMessage("user", escapeHTML(prompt).replace(/\n/g, "<br>"), prompt);
-    }
+    const userHtml = `
+      ${text ? `<p>${escapeHTML(text)}</p>` : ""}
+      ${currentImgUrl ? `<div class="media-card"><img src="${currentImgUrl}" alt="Uploaded" /></div>` : ""}
+    `;
+    addMessage("user", userHtml, text);
 
     setBusy(true);
+    aborter = new AbortController();
+
     try {
-      if (shouldRenderVideoOutput(prompt, mode)) {
-        await generateMedia("video", prompt, imgSrc);
-      } else if (shouldRenderImageOutput(prompt, Boolean(imgSrc), mode)) {
-        await generateMedia("image", prompt, imgSrc);
-      } else {
-        await chat(prompt);
+      if (shouldRenderVideoOutput(text, currentMode)) {
+        setStatus("Video aur voice generate ho raha hai...", "");
+        const vid = await createVideoWithSound(text, currentImgUrl);
+        addMessage(
+          "assistant",
+          `<p><strong>${escapeHTML(vid.label)}</strong> ke liye preview aur voice ready hai.</p>
+           <div class="media-card">
+             <img src="${vid.poster}" alt="Generated preview" />
+             <a class="download" href="${vid.poster}" download="ram-gpt-preview.png">Download Preview</a>
+           </div>
+           <div class="tick-badge">✓ Ready</div>`,
+          vid.label
+        );
+        setStatus("RAM GPT Ready", "ok");
+        return;
       }
-      setStatus("✓ Done", "ok");
-    } catch (error) {
-      if (error.name === "AbortError") {
-        setStatus("Stopped");
+
+      if (shouldRenderImageOutput(text, Boolean(currentImgFile), currentMode)) {
+        setStatus("Image edit/create ho raha hai...", "");
+        const imgUrl = await editOrCreateImageOnCanvas(text, currentImgUrl);
+        addMessage(
+          "assistant",
+          `<p>Aapke prompt ke hisab se image taiyar hai:</p>
+           <div class="media-card">
+             <img src="${imgUrl}" alt="Generated image" />
+             <a class="download" href="${imgUrl}" download="ram-gpt-image.png">Download Image</a>
+           </div>
+           <div class="tick-badge">✓ Image Ready</div>`,
+          imgUrl
+        );
+        setStatus("RAM GPT Ready", "ok");
+        return;
+      }
+
+      setStatus("RAM GPT soch raha hai...", "");
+      const targetEl = addMessage("assistant", `<p>...</p>`, "");
+      let fullText = "";
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: aborter.signal,
+        body: JSON.stringify({
+          prompt: text,
+          messages: history.slice(-10)
+        })
+      });
+
+      if (!res.ok) {
+        const errMsg = await readErrorMessage(res, "Chat request failed");
+        throw new Error(errMsg);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buf = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split("\n\n");
+        buf = parts.pop() || "";
+
+        for (const chunk of parts) {
+          const line = chunk.split("\n").find(l => l.startsWith("data:"));
+          if (!line) continue;
+          const rawData = line.slice(5).trim();
+          if (!rawData) continue;
+          try {
+            const parsed = JSON.parse(rawData);
+            if (parsed.error) throw new Error(parsed.error);
+            if (parsed.content) {
+              fullText += parsed.content;
+              targetEl.innerHTML = renderMarkdown(fullText);
+              window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+            }
+          } catch (e) {
+            if (e.message && !e.message.includes("JSON")) throw e;
+          }
+        }
+      }
+
+      if (!fullText.trim()) {
+        fullText = "Koi jawab nahi aaya, kripya dobara try karein.";
+        targetEl.innerHTML = renderMarkdown(fullText);
+      }
+
+      history.push({ role: "user", content: text });
+      history.push({ role: "assistant", content: fullText });
+      setStatus("RAM GPT Ready", "ok");
+    } catch (err) {
+      if (err.name === "AbortError") {
+        setStatus("Rok diya gaya", "");
       } else {
-        addMessage("assistant", `<p class="error">✕ ${escapeHTML(error.message)}</p>`);
-        setStatus("✕ " + error.message, "error");
+        addMessage("assistant", `<p class="error">Error: ${escapeHTML(err.message || "Kuch galat hua")}</p>`, "");
+        setStatus(err.message || "Error", "error");
       }
     } finally {
       setBusy(false);
@@ -1025,71 +841,48 @@ async function generateMedia(type, prompt, sourceImgUrl = "") {
     }
   }
 
-  $("#sendBtn").addEventListener("click", send);
-  promptEl.addEventListener("keydown", e => {
+  document.querySelectorAll(".tool[data-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tool[data-mode]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      mode = btn.dataset.mode;
+    });
+  });
+
+  $("#attachBtn")?.addEventListener("click", () => $("#imageInput")?.click());
+
+  $("#imageInput")?.addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
+    selectedImage = file;
+    selectedImageUrl = URL.createObjectURL(file);
+    $("#previewImage").src = selectedImageUrl;
+    $("#attachmentName").textContent = file.name;
+    $("#attachment")?.classList.add("show");
+  });
+
+  $("#removeAttachment")?.addEventListener("click", clearAttachment);
+
+  $("#sendBtn")?.addEventListener("click", sendMessage);
+
+  $("#stopBtn")?.addEventListener("click", () => {
+    aborter?.abort();
+  });
+
+  promptEl?.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      send();
+      sendMessage();
     }
   });
-  promptEl.addEventListener("input", () => {
+
+  promptEl?.addEventListener("input", () => {
     promptEl.style.height = "auto";
     promptEl.style.height = Math.min(promptEl.scrollHeight, 150) + "px";
   });
 
-  document.querySelectorAll("[data-mode]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (busy) return;
-      mode = btn.dataset.mode;
-      document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === btn));
-      setStatus(mode + " mode selected");
-    });
-  });
-
-  $("#attachBtn").addEventListener("click", () => $("#imageInput").click());
-  $("#imageInput").addEventListener("change", e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setStatus("✕ Please select a valid image file", "error");
-      return;
-    }
-    if (file.size > 20 * 1024 * 1024) {
-      setStatus("✕ Maximum size 20 MB allowed", "error");
-      return;
-    }
-    if (selectedImageUrl) {
-      URL.revokeObjectURL(selectedImageUrl);
-  }
-    selectedImage = file;
-    selectedImageUrl = URL.createObjectURL(file);
-    $("#attachment").classList.add("show");
-    $("#attachmentName").textContent = file.name;
-    $("#previewImage").src = selectedImageUrl;
-    setStatus("✓ Image uploaded with green tick", "ok");
-  });
-
-  $("#removeAttachment").addEventListener("click", () => {
-    clearAttachment();
-    setStatus("Attachment removed");
-  });
-
-  $("#stopBtn").addEventListener("click", () => {
-    aborter?.abort();
-    setBusy(false);
-    setStatus("Stopped");
-  });
-
-  fetch("/api/health")
-    .then(r => r.json())
-    .then(d => {
-      $("#healthDot").classList.add(d.chatConfigured ? "ok" : "bad");
-      $("#healthText").textContent = d.chatConfigured ? "Public connected" : "API key missing";
-    })
-    .catch(() => {
-      $("#healthDot").classList.add("bad");
-      $("#healthText").textContent = "Server offline";
-    });
+  checkHealth();
   </script>
 </body>
 </html>
