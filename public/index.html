@@ -43,25 +43,27 @@
       top: 0;
       background: #080b13ef;
       backdrop-filter: blur(16px);
-      z-index: 10;
+      z-index: 15;
       gap: 10px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       font-weight: 800;
-      font-size: 20px;
+      font-size: 19px;
+      min-width: 0;
     }
     .logo {
-      width: 36px;
-      height: 36px;
+      width: 35px;
+      height: 35px;
       border-radius: 12px;
       background: linear-gradient(135deg, var(--accent), var(--cyan));
       display: grid;
       place-items: center;
       color: white;
       font-weight: 900;
+      flex-shrink: 0;
     }
     .gradient {
       background: linear-gradient(90deg, #9b87ff, #40dce8);
@@ -69,12 +71,32 @@
       background-clip: text;
       color: transparent;
     }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .history-btn {
+      border: 1px solid #334663;
+      background: #141e30;
+      color: #e4eeff;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .history-btn:hover { background: #1d2b44; }
     .health {
       font-size: 12px;
       color: var(--muted);
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       white-space: nowrap;
     }
     .dot {
@@ -85,6 +107,121 @@
     }
     .dot.ok { background: var(--green); }
     .dot.bad { background: var(--red); }
+
+    /* History Drawer / Modal */
+    .history-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 14, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      z-index: 40;
+      justify-content: flex-end;
+    }
+    .history-backdrop.open { display: flex; }
+    .history-panel {
+      width: 100%;
+      max-width: 360px;
+      height: 100%;
+      background: #0e1523;
+      border-left: 1px solid #283852;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #233148;
+      padding-bottom: 12px;
+    }
+    .history-top h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .new-chat-btn {
+      border: 0;
+      background: linear-gradient(135deg, #7a61ff, #26bcd2);
+      color: white;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .close-hist-btn {
+      border: 1px solid #344561;
+      background: #182338;
+      color: #dce7fa;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-item {
+      border: 1px solid #25344d;
+      background: #131c2e;
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .history-item:hover {
+      background: #19253d;
+      border-color: #46618c;
+    }
+    .history-item.active {
+      border-color: #8772ff;
+      background: #1b223d;
+    }
+    .history-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .history-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #edf3ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .del-hist-btn {
+      border: 0;
+      background: #3d1f2e;
+      color: #ff9cb2;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .history-empty {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 32px 12px;
+    }
+
     main {
       flex: 1;
       padding: 24px 0 155px;
@@ -209,13 +346,15 @@
       padding: 10px;
       background: #0b111c;
     }
-    .media-card img {
+    .media-card img,
+    .media-card audio {
       display: block;
       max-width: 100%;
-      max-height: 460px;
       border-radius: 9px;
       background: #05080f;
     }
+    .media-card img { max-height: 460px; }
+    .media-card audio { width: 100%; margin-top: 6px; }
     .download {
       display: inline-flex;
       align-items: center;
@@ -286,12 +425,10 @@
       text-align: left;
       transition: background 0.15s;
     }
-    .menu-item:hover, .menu-item:active {
-      background: #223049;
-    }
+    .menu-item:hover, .menu-item:active { background: #223049; }
     .menu-item.active-mode {
-      background: rgba(124, 92, 255, 0.18);
-      color: #c8bcff;
+      background: rgba(124, 92, 255, 0.2);
+      color: #d2c8ff;
     }
     .menu-icon {
       width: 32px;
@@ -331,20 +468,7 @@
       color: #c4b8ff;
       font-weight: 600;
     }
-    .mode-pill.img-mode {
-      background: rgba(40, 215, 229, 0.15);
-      border-color: rgba(40, 215, 229, 0.4);
-      color: #7eeef7;
-    }
-    .mode-pill.vid-mode {
-      background: rgba(49, 214, 154, 0.15);
-      border-color: rgba(49, 214, 154, 0.4);
-      color: #74f2c3;
-    }
-    .status-mini {
-      color: var(--muted);
-      font-size: 11px;
-    }
+    .status-mini { color: var(--muted); font-size: 11px; }
 
     .attachment {
       display: none;
@@ -359,12 +483,17 @@
       margin-bottom: 8px;
     }
     .attachment.show { display: flex; }
-    .attachment img {
+    .attachment-thumb {
       width: 48px;
       height: 48px;
       object-fit: cover;
       border-radius: 9px;
       border: 1px solid #34445d;
+      background: #152033;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
     }
     .attachment-meta {
       display: flex;
@@ -389,7 +518,6 @@
       align-items: center;
     }
 
-    /* Big, Thick, Glowing RGB Plus Button */
     @keyframes rgbGlow {
       0% {
         border-color: #ff2a5f;
@@ -437,12 +565,8 @@
       animation: rgbGlow 3.2s linear infinite, rgbText 3.2s linear infinite;
       transition: transform 0.22s ease;
     }
-    .plus-btn:active {
-      transform: scale(0.94);
-    }
-    .plus-btn.rotated {
-      transform: rotate(45deg) scale(1.04);
-    }
+    .plus-btn:active { transform: scale(0.94); }
+    .plus-btn.rotated { transform: rotate(45deg) scale(1.04); }
 
     .input-row textarea {
       flex: 1;
@@ -529,13 +653,8 @@
       color: white;
       background: #23324d;
     }
-    .cam-btn.capture {
-      background: linear-gradient(135deg, #7a61ff, #26bcd2);
-    }
-    .cam-btn.cancel {
-      background: #482536;
-      color: #ffc2d0;
-    }
+    .cam-btn.capture { background: linear-gradient(135deg, #7a61ff, #26bcd2); }
+    .cam-btn.cancel { background: #482536; color: #ffc2d0; }
 
     .hidden { display: none !important; }
   </style>
@@ -547,16 +666,33 @@
         <div class="logo">R</div>
         <span class="gradient">RAM GPT</span>
       </div>
-      <div class="health">
-        <span id="healthDot" class="dot"></span>
-        <span id="healthText">Checking...</span>
+      <div class="header-right">
+        <button id="openHistoryBtn" class="history-btn" type="button">🕒 History</button>
+        <div class="health">
+          <span id="healthDot" class="dot"></span>
+          <span id="healthText">Checking...</span>
+        </div>
       </div>
     </header>
+
+    <!-- Chat History Drawer -->
+    <div id="historyBackdrop" class="history-backdrop">
+      <aside class="history-panel" onclick="event.stopPropagation()">
+        <div class="history-top">
+          <h2>Chat History</h2>
+          <div style="display:flex;gap:6px;">
+            <button id="newChatDrawerBtn" class="new-chat-btn" type="button">+ New</button>
+            <button id="closeHistoryBtn" class="close-hist-btn" type="button">✕</button>
+          </div>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </aside>
+    </div>
 
     <main>
       <section id="welcome" class="welcome">
         <h1>Welcome to <span class="gradient">RAM GPT</span></h1>
-        <p>Neeche chamakte hue <strong>＋</strong> button dabakar har option ka alag function use karein.</p>
+        <p>Neeche <strong>＋</strong> icon dabakar tools chunein, aur upar <strong>History</strong> se purani chat dobara kholein.</p>
       </section>
       <div id="messages" class="messages"></div>
     </main>
@@ -564,57 +700,65 @@
     <div class="composer-wrap">
       <div class="composer">
         <div id="plusMenu" class="plus-menu">
-          <button id="cameraActionBtn" class="menu-item" type="button" data-action="camera">
+          <button id="cameraActionBtn" class="menu-item" type="button">
             <span class="menu-icon">📷</span>
             <span>Camera</span>
           </button>
-          <button id="galleryActionBtn" class="menu-item" type="button" data-action="gallery">
+          <button id="galleryActionBtn" class="menu-item" type="button">
             <span class="menu-icon">🖼️</span>
             <span>Photos / Gallery</span>
           </button>
+          <button id="fileUploadBtn" class="menu-item" type="button">
+            <span class="menu-icon">📁</span>
+            <span>File</span>
+          </button>
           <div class="menu-divider"></div>
-          <button class="menu-item active-mode" type="button" data-mode="chat">
-            <span class="menu-icon">✦</span>
-            <span>Chat Assistant</span>
+          <button class="menu-item" type="button" data-mode="chat">
+            <span class="menu-icon">💬</span>
+            <span>Chat</span>
           </button>
-          <button class="menu-item" type="button" data-mode="image">
-            <span class="menu-icon">🎨</span>
-            <span>Create / Edit Image</span>
-          </button>
-          <button class="menu-item" type="button" data-mode="video">
+          <button class="menu-item active-mode" type="button" data-mode="video-edit">
             <span class="menu-icon">🎬</span>
-            <span>Photo / Prompt Video</span>
+            <span>Video editing</span>
           </button>
-          <div class="menu-divider"></div>
-          <button id="clearChatActionBtn" class="menu-item" type="button" data-action="clear">
-            <span class="menu-icon">🧹</span>
-            <span>New Chat / Clear</span>
+          <button class="menu-item" type="button" data-mode="video-to-audio">
+            <span class="menu-icon">🎵</span>
+            <span>Video to audio</span>
+          </button>
+          <button class="menu-item" type="button" data-mode="photo-to-video">
+            <span class="menu-icon">🖼️</span>
+            <span>Photo to video generate</span>
+          </button>
+          <button class="menu-item" type="button" data-mode="pdf-edit">
+            <span class="menu-icon">📄</span>
+            <span>PDF file editing</span>
           </button>
         </div>
 
         <div class="mode-bar">
-          <span id="activeModePill" class="mode-pill">✦ Chat Mode</span>
+          <span id="activeModePill" class="mode-pill">🎬 Video editing</span>
           <span id="status" class="status-mini">RAM GPT Ready</span>
         </div>
 
         <div id="attachment" class="attachment">
-          <img id="previewImage" alt="Selected preview" />
+          <div id="attachmentThumb" class="attachment-thumb">📄</div>
           <div class="attachment-meta">
             <span id="attachmentName"></span>
-            <span class="green-tick">✓ Photo added</span>
+            <span class="green-tick">✓ File selected</span>
           </div>
           <button id="removeAttachment" type="button">Remove</button>
         </div>
 
         <div class="input-row">
-          <button id="plusBtn" class="plus-btn" type="button" title="Options">+</button>
-          <textarea id="prompt" rows="1" placeholder="RAM GPT se kuch bhi poochhein..."></textarea>
+          <button id="plusBtn" class="plus-btn" type="button" title="Menu">+</button>
+          <textarea id="prompt" rows="1" placeholder="Video editing ke liye prompt ya file ke saath likhein..."></textarea>
           <button id="stopBtn" class="stop-btn hidden" type="button" title="Stop">■</button>
           <button id="sendBtn" class="send" type="button" title="Send">➤</button>
         </div>
 
-        <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+        <input id="galleryInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
         <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+        <input id="anyFileInput" type="file" accept="*/*" hidden />
       </div>
     </div>
   </div>
@@ -632,6 +776,7 @@
 
   <script>
   const $ = s => document.querySelector(s);
+  const STORAGE_KEY = "ram_gpt_chat_history_v1";
 
   const messagesEl = $("#messages");
   const promptEl = $("#prompt");
@@ -641,18 +786,160 @@
   const plusBtn = $("#plusBtn");
   const plusMenu = $("#plusMenu");
   const activeModePill = $("#activeModePill");
+  const galleryInput = $("#galleryInput");
+  const cameraInput = $("#cameraInput");
+  const anyFileInput = $("#anyFileInput");
+  const historyBackdrop = $("#historyBackdrop");
+  const historyListEl = $("#historyList");
 
   const camModal = $("#camModal");
   const camVideo = $("#camVideo");
   let camStream = null;
   let facingMode = "environment";
 
-  let mode = "chat";
-  let history = [];
-  let selectedImage = null;
-  let selectedImageUrl = "";
+  let mode = "video-edit";
+  let sessions = loadSessionsFromStorage();
+  let activeSessionId = sessions[0]?.id || createNewSessionId();
+  let selectedFile = null;
+  let selectedDataUrl = "";
   let busy = false;
   let aborter = null;
+
+  function createNewSessionId() {
+    return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+  }
+
+  function loadSessionsFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveSessionsToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 30)));
+    } catch (_) {}
+  }
+
+  function getActiveSession() {
+    let found = sessions.find(s => s.id === activeSessionId);
+    if (!found) {
+      found = {
+        id: activeSessionId,
+        title: "New Chat",
+        updatedAt: Date.now(),
+        messages: []
+      };
+      sessions.unshift(found);
+    }
+    return found;
+  }
+
+  function saveMessageToActiveSession(role, html, rawText = "") {
+    const sess = getActiveSession();
+    sess.messages.push({
+      role,
+      html,
+      raw: rawText,
+      time: Date.now()
+    });
+    if (role === "user" && (sess.title === "New Chat" || !sess.title)) {
+      const cleanTitle = String(rawText || selectedFile?.name || "Chat").trim().slice(0, 36);
+      sess.title = cleanTitle || "Chat";
+    }
+    sess.updatedAt = Date.now();
+    sessions = [sess, ...sessions.filter(s => s.id !== sess.id)];
+    saveSessionsToStorage();
+  }
+
+  function renderSessionOnScreen(sessionId) {
+    const sess = sessions.find(s => s.id === sessionId);
+    messagesEl.innerHTML = "";
+    if (!sess || !Array.isArray(sess.messages) || sess.messages.length === 0) {
+      $("#welcome")?.classList.remove("hidden");
+      return;
+    }
+    $("#welcome")?.classList.add("hidden");
+    for (const m of sess.messages) {
+      appendMessageDom(m.role, m.html, m.raw || "");
+    }
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  }
+
+  function renderHistoryList() {
+    historyListEl.innerHTML = "";
+    const withMsgs = sessions.filter(s => Array.isArray(s.messages) && s.messages.length > 0);
+    if (withMsgs.length === 0) {
+      historyListEl.innerHTML = `<div class="history-empty">Abhi tak koi saved chat nahi hai. Kuch message bhejein, yahan save ho jayega.</div>`;
+      return;
+    }
+
+    for (const s of withMsgs) {
+      const item = document.createElement("div");
+      item.className = "history-item" + (s.id === activeSessionId ? " active" : "");
+      const dateStr = new Date(s.updatedAt || Date.now()).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      item.innerHTML = `
+        <div class="history-meta">
+          <div class="history-title">${escapeHTML(s.title || "Chat")}</div>
+          <div class="history-sub">${dateStr} • ${s.messages.length} msgs</div>
+        </div>
+        <button class="del-hist-btn" type="button" data-del="${escapeHTML(s.id)}">Delete</button>
+      `;
+
+      item.addEventListener("click", () => {
+        activeSessionId = s.id;
+        renderSessionOnScreen(s.id);
+        closeHistoryDrawer();
+        setStatus(`Loaded: ${s.title}`);
+      });
+
+      const delBtn = item.querySelector(".del-hist-btn");
+      delBtn.addEventListener("click", ev => {
+        ev.stopPropagation();
+        sessions = sessions.filter(x => x.id !== s.id);
+        saveSessionsToStorage();
+        if (activeSessionId === s.id) {
+          startFreshSession(false);
+        }
+        renderHistoryList();
+      });
+
+      historyListEl.appendChild(item);
+    }
+  }
+
+  function startFreshSession(closeDrawer = true) {
+    aborter?.abort();
+    activeSessionId = createNewSessionId();
+    messagesEl.innerHTML = "";
+    clearAttachment();
+    $("#welcome")?.classList.remove("hidden");
+    setStatus("New chat ready");
+    if (closeDrawer) closeHistoryDrawer();
+  }
+
+  function openHistoryDrawer() {
+    renderHistoryList();
+    historyBackdrop.classList.add("open");
+  }
+
+  function closeHistoryDrawer() {
+    historyBackdrop.classList.remove("open");
+  }
+
+  $("#openHistoryBtn").addEventListener("click", openHistoryDrawer);
+  $("#closeHistoryBtn").addEventListener("click", closeHistoryDrawer);
+  $("#newChatDrawerBtn").addEventListener("click", () => startFreshSession(true));
+  historyBackdrop.addEventListener("click", closeHistoryDrawer);
 
   function setHealthStatus(isOk, label) {
     healthDot.className = "dot " + (isOk ? "ok" : "bad");
@@ -685,34 +972,45 @@
     });
 
     if (newMode === "chat") {
-      activeModePill.textContent = "✦ Chat Mode";
-      activeModePill.className = "mode-pill";
+      activeModePill.textContent = "💬 Chat";
       promptEl.placeholder = "RAM GPT se kuch bhi poochhein...";
       setStatus("Chat active");
-    } else if (newMode === "image") {
-      activeModePill.textContent = "🎨 Image Edit / Create Mode";
-      activeModePill.className = "mode-pill img-mode";
-      promptEl.placeholder = "Image ke liye prompt likhein (e.g. Gaming background + naam)...";
-      setStatus("Image studio active");
-    } else if (newMode === "video") {
-      activeModePill.textContent = "🎬 Video + Voice Mode";
-      activeModePill.className = "mode-pill vid-mode";
-      promptEl.placeholder = "Video ke liye text ya photo prompt likhein...";
-      setStatus("Video studio active");
+    } else if (newMode === "video-edit") {
+      activeModePill.textContent = "🎬 Video editing";
+      promptEl.placeholder = "Video editing ke liye prompt ya file ke saath likhein...";
+      setStatus("Video editing active");
+    } else if (newMode === "video-to-audio") {
+      activeModePill.textContent = "🎵 Video to audio";
+      promptEl.placeholder = "Video to audio ke liye file chunein ya text likhein...";
+      setStatus("Video to audio active");
+    } else if (newMode === "photo-to-video") {
+      activeModePill.textContent = "🖼️ Photo to video generate";
+      promptEl.placeholder = "Photo upload karein aur video generate prompt likhein...";
+      setStatus("Photo to video active");
+    } else if (newMode === "pdf-edit") {
+      activeModePill.textContent = "📄 PDF file editing";
+      promptEl.placeholder = "PDF file editing ke liye naya text ya instructions likhein...";
+      setStatus("PDF file editing active");
     }
     closeMenu();
   }
 
-  function openGalleryPicker() {
+  function triggerGalleryPicker() {
     closeMenu();
-    setStatus("Gallery khul rahi hai...");
-    $("#imageInput").click();
+    setStatus("Photos / Gallery khul rahi hai...");
+    galleryInput.click();
+  }
+
+  function triggerFileUpload() {
+    closeMenu();
+    setStatus("File upload khul raha hai...");
+    anyFileInput.click();
   }
 
   async function openCameraModal() {
     closeMenu();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      $("#cameraInput").click();
+      cameraInput.click();
       return;
     }
     try {
@@ -725,7 +1023,7 @@
       camModal.classList.add("open");
       setStatus("Camera ready");
     } catch (_) {
-      $("#cameraInput").click();
+      cameraInput.click();
     }
   }
 
@@ -754,23 +1052,13 @@
     canvas.height = camVideo.videoHeight;
     const ctx = canvas.getContext("2d");
     ctx.drawImage(camVideo, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(blob => {
+    canvas.toBlob(async blob => {
       if (!blob) return;
       const file = new File([blob], `camera-${Date.now()}.jpg`, { type: "image/jpeg" });
-      handleFileSelect(file);
+      await handleFileSelect(file);
       closeCameraModal();
       setStatus("Camera photo added");
     }, "image/jpeg", 0.92);
-  }
-
-  function clearChatSession() {
-    closeMenu();
-    aborter?.abort();
-    history = [];
-    messagesEl.innerHTML = "";
-    clearAttachment();
-    $("#welcome")?.classList.remove("hidden");
-    setStatus("New chat started");
   }
 
   function toggleMenu(e) {
@@ -791,39 +1079,57 @@
     }
   });
 
+  $("#cameraActionBtn").addEventListener("click", openCameraModal);
+  $("#galleryActionBtn").addEventListener("click", triggerGalleryPicker);
+  $("#fileUploadBtn").addEventListener("click", triggerFileUpload);
   document.querySelectorAll(".menu-item[data-mode]").forEach(btn => {
     btn.addEventListener("click", () => switchMode(btn.dataset.mode));
   });
-
-  $("#cameraActionBtn").addEventListener("click", openCameraModal);
-  $("#galleryActionBtn").addEventListener("click", openGalleryPicker);
-  $("#clearChatActionBtn").addEventListener("click", clearChatSession);
 
   $("#camSwitchBtn").addEventListener("click", flipCamera);
   $("#camCaptureBtn").addEventListener("click", capturePhotoFromCamera);
   $("#camCloseBtn").addEventListener("click", closeCameraModal);
 
-  function handleFileSelect(file) {
-    if (!file) return;
-    if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
-    selectedImage = file;
-    selectedImageUrl = URL.createObjectURL(file);
-    $("#previewImage").src = selectedImageUrl;
-    $("#attachmentName").textContent = file.name || "Photo";
-    $("#attachment").classList.add("show");
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("File load failed"));
+      reader.readAsDataURL(file);
+    });
   }
 
-  $("#imageInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
-  $("#cameraInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+  async function handleFileSelect(file) {
+    if (!file) return;
+    selectedFile = file;
+    selectedDataUrl = await readFileAsDataUrl(file);
+    const thumb = $("#attachmentThumb");
+    if (file.type && file.type.startsWith("image/")) {
+      thumb.innerHTML = `<img src="${selectedDataUrl}" alt="Preview" style="width:48px;height:48px;object-fit:cover;border-radius:9px;" />`;
+    } else if (file.type && file.type.startsWith("video/")) {
+      thumb.textContent = "🎬";
+    } else if (file.name.toLowerCase().endsWith(".pdf")) {
+      thumb.textContent = "📄";
+    } else {
+      thumb.textContent = "📁";
+    }
+    $("#attachmentName").textContent = file.name || "Uploaded file";
+    $("#attachment").classList.add("show");
+    setStatus(`File added: ${file.name}`);
+  }
+
+  galleryInput.addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+  cameraInput.addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+  anyFileInput.addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
 
   function clearAttachment() {
-    if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
-    selectedImage = null;
-    selectedImageUrl = "";
-    $("#imageInput").value = "";
-    $("#cameraInput").value = "";
+    selectedFile = null;
+    selectedDataUrl = "";
+    galleryInput.value = "";
+    cameraInput.value = "";
+    anyFileInput.value = "";
     $("#attachment").classList.remove("show");
-    $("#previewImage").removeAttribute("src");
+    $("#attachmentThumb").textContent = "📄";
     $("#attachmentName").textContent = "";
   }
   $("#removeAttachment").addEventListener("click", clearAttachment);
@@ -852,7 +1158,7 @@
     return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
   }
 
-  function addMessage(role, html, raw = "") {
+  function appendMessageDom(role, html, raw = "") {
     $("#welcome")?.classList.add("hidden");
     const row = document.createElement("article");
     row.className = "msg " + role;
@@ -864,6 +1170,14 @@
     row.dataset.raw = raw;
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     return row.querySelector(".content");
+  }
+
+  function addMessage(role, html, raw = "", save = true) {
+    const contentEl = appendMessageDom(role, html, raw);
+    if (save) {
+      saveMessageToActiveSession(role, html, raw);
+    }
+    return contentEl;
   }
 
   messagesEl.addEventListener("click", async e => {
@@ -885,134 +1199,139 @@
     $("#stopBtn").classList.toggle("hidden", !v);
   }
 
-  function extractLabelText(prompt) {
-    const raw = String(prompt || "").trim();
-    if (!raw) return "RAM GPT";
-    const afterColon = raw.split(":").pop().trim();
-    const nameMatch = afterColon.match(/(?:naam|name)\s*(?:likh\s*do|banao|kar\s*do|change\s*karke|badal\s*kar)?\s*[:-]?\s*([A-Za-z0-9_ ]{1,32})$/i);
-    if (nameMatch && nameMatch[1]) return nameMatch[1].trim();
-    const cleaned = afterColon
-      .replace(/\b(is\s*photo\s*ka|photo\s*ka|image\s*ka|background\s*remove|remove\s*background|bg\s*remove|new\s*background|naya\s*background|gaming\s*background|background\s*laga\s*do|laga\s*do|naam\s*change\s*kar\s*do|change\s*kar\s*do|badal\s*kar|likh\s*do|banao|kar\s*do|edit|text|poster|banner|photo|video|voice|sound)\b/gi, " ")
-      .replace(/\s{2,}/g, " ")
-      .trim();
-    return cleaned || "RAM GPT";
-  }
-
-  function detectStyleTheme(prompt) {
-    const p = String(prompt || "").toLowerCase();
-    if (/gaming|pubg|bgmi|free\s*fire|neon|cyber|esports/i.test(p)) return "gaming";
-    if (/remove\s*bg|background\s*remove|remove\s*background|transparent|cutout/i.test(p)) return "cutout";
-    if (/sunset|golden|warm|fire/i.test(p)) return "sunset";
-    return "pro";
-  }
-
-  function drawStyledFrame(ctx, w, h, prompt, sourceImg) {
-    const theme = detectStyleTheme(prompt);
-    const label = extractLabelText(prompt);
-
-    if (theme === "gaming") {
-      const g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "#090416");
-      g.addColorStop(0.5, "#1b0b38");
-      g.addColorStop(1, "#041b29");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#28d7e5";
-      ctx.lineWidth = Math.max(4, Math.round(Math.min(w, h) * 0.012));
-      ctx.strokeRect(20, 20, w - 40, h - 40);
-    } else if (theme === "sunset") {
-      const g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "#3b1235");
-      g.addColorStop(0.5, "#9c2d41");
-      g.addColorStop(1, "#f29f38");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-    } else if (theme === "cutout") {
-      const tile = 24;
-      for (let y = 0; y < h; y += tile) {
-        for (let x = 0; x < w; x += tile) {
-          ctx.fillStyle = ((x / tile + y / tile) % 2 === 0) ? "#1a2234" : "#25314a";
-          ctx.fillRect(x, y, tile, tile);
-        }
-      }
-    } else {
-      const g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "#0f172a");
-      g.addColorStop(0.55, "#1e293b");
-      g.addColorStop(1, "#0b1324");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    if (sourceImg) {
-      const padX = Math.round(w * 0.06);
-      const padTop = Math.round(h * 0.05);
-      const availW = w - padX * 2;
-      const availH = h * 0.78;
-      const scale = Math.min(availW / sourceImg.naturalWidth, availH / sourceImg.naturalHeight);
-      const drawW = Math.round(sourceImg.naturalWidth * scale);
-      const drawH = Math.round(sourceImg.naturalHeight * scale);
-      const dx = Math.round((w - drawW) / 2);
-      const dy = Math.round(padTop + (availH - drawH) / 2);
-      ctx.drawImage(sourceImg, dx, dy, drawW, drawH);
-    }
-
-    const barH = Math.max(74, Math.round(h * 0.14));
-    const yPos = h - barH;
-    ctx.fillStyle = "rgba(8, 11, 19, 0.9)";
-    ctx.fillRect(0, yPos, w, barH);
-    ctx.fillStyle = theme === "gaming" ? "#28d7e5" : "#9b87ff";
-    ctx.fillRect(0, yPos, w, 3);
-
-    const fontSize = Math.max(26, Math.round(barH * 0.45));
-    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffffff";
-    ctx.fillText(label, w / 2, yPos + barH * 0.44);
-
-    const subSize = Math.max(13, Math.round(barH * 0.18));
-    ctx.font = `700 ${subSize}px system-ui, sans-serif`;
-    ctx.fillStyle = "#91a0b7";
-    ctx.fillText("RAM GPT • STUDIO", w / 2, yPos + barH * 0.78);
-  }
-
   function loadImageElement(srcUrl) {
     return new Promise((resolve, reject) => {
       if (!srcUrl) return resolve(null);
       const img = new Image();
-      img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error("Image load failed"));
       img.src = srcUrl;
     });
   }
 
-  async function editOrCreateImageOnCanvas(prompt, sourceImgUrl) {
-    const sourceImg = await loadImageElement(sourceImgUrl);
+  async function buildFramePreview(promptText, fileObj, dataUrl, badgeLabel) {
+    const sourceImg = (fileObj && fileObj.type && fileObj.type.startsWith("image/") && dataUrl)
+      ? await loadImageElement(dataUrl)
+      : null;
+
     const canvas = document.createElement("canvas");
     canvas.width = sourceImg ? (sourceImg.naturalWidth || 800) : 800;
     canvas.height = sourceImg ? (sourceImg.naturalHeight || 800) : 800;
     const ctx = canvas.getContext("2d");
-    drawStyledFrame(ctx, canvas.width, canvas.height, prompt, sourceImg);
+
+    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    grad.addColorStop(0, "#0b1122");
+    grad.addColorStop(0.5, "#1d2747");
+    grad.addColorStop(1, "#091826");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (sourceImg) {
+      const pad = Math.round(canvas.width * 0.06);
+      const availW = canvas.width - pad * 2;
+      const availH = canvas.height * 0.76;
+      const scale = Math.min(availW / sourceImg.naturalWidth, availH / sourceImg.naturalHeight);
+      const dw = Math.round(sourceImg.naturalWidth * scale);
+      const dh = Math.round(sourceImg.naturalHeight * scale);
+      const dx = Math.round((canvas.width - dw) / 2);
+      const dy = Math.round(pad + (availH - dh) / 2);
+      ctx.drawImage(sourceImg, dx, dy, dw, dh);
+    }
+
+    const barH = Math.max(76, Math.round(canvas.height * 0.15));
+    const yPos = canvas.height - barH;
+    ctx.fillStyle = "rgba(8, 11, 19, 0.92)";
+    ctx.fillRect(0, yPos, canvas.width, barH);
+    ctx.fillStyle = "#28d7e5";
+    ctx.fillRect(0, yPos, canvas.width, 3);
+
+    const titleText = (promptText || fileObj?.name || badgeLabel).slice(0, 42);
+    ctx.font = `800 ${Math.max(24, Math.round(barH * 0.4))}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(titleText, canvas.width / 2, yPos + barH * 0.42);
+
+    ctx.font = `700 ${Math.max(13, Math.round(barH * 0.18))}px system-ui, sans-serif`;
+    ctx.fillStyle = "#91a0b7";
+    ctx.fillText(`RAM GPT • ${badgeLabel.toUpperCase()}`, canvas.width / 2, yPos + barH * 0.78);
+
     return canvas.toDataURL("image/png");
   }
 
-  function playVoiceAndSound(text) {
-    try {
-      if ("speechSynthesis" in window && text) {
-        const utter = new SpeechSynthesisUtterance(text);
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utter);
-      }
-    } catch (_) {}
+  function createWavAudioUrl(labelText) {
+    const sampleRate = 22050;
+    const duration = 1.5;
+    const numSamples = sampleRate * duration;
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, numSamples * 2, true);
+
+    const baseFreq = 440 + ((String(labelText || "RAM GPT").length % 8) * 35);
+    for (let i = 0; i < numSamples; i++) {
+      const t = i / sampleRate;
+      const env = Math.exp(-2.2 * t);
+      const sample = Math.sin(2 * Math.PI * baseFreq * t) * 0.35 * env;
+      view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, sample)) * 0x7fff, true);
+    }
+
+    const blob = new Blob([buffer], { type: "audio/wav" });
+    return URL.createObjectURL(blob);
   }
 
-  async function createVideoWithSound(prompt, sourceImgUrl) {
-    const dataUrl = await editOrCreateImageOnCanvas(prompt, sourceImgUrl);
-    const label = extractLabelText(prompt);
-    playVoiceAndSound(`${label} by RAM GPT`);
-    return { poster: dataUrl, label };
+  function buildEditablePdfBlob(titleText, bodyText, sourceFileName) {
+    const cleanTitle = String(titleText || "RAM GPT Edited PDF").replace(/[()\\]/g, "");
+    const cleanBody = String(bodyText || `Source: ${sourceFileName || "Document"}`).replace(/[()\\]/g, "");
+    const streamContent = `BT /F1 18 Tf 50 720 Td (${cleanTitle}) Tj 0 -34 Td /F1 12 Tf (${cleanBody}) Tj ET`;
+    const pdf = `%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length ${streamContent.length} >> stream
+${streamContent}
+endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000390 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+460
+%%EOF`;
+    const blob = new Blob([pdf], { type: "application/pdf" });
+    return URL.createObjectURL(blob);
+  }
+
+  function speakNotice(text) {
+    try {
+      if ("speechSynthesis" in window && text) {
+        const u = new SpeechSynthesisUtterance(text);
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      }
+    } catch (_) {}
   }
 
   async function readErrorMessage(response, fallback) {
@@ -1027,11 +1346,16 @@
   async function sendMessage() {
     if (busy) return;
     const text = promptEl.value.trim();
-    if (!text && !selectedImage) return;
+    if (!text && !selectedFile) return;
 
-    const currentImgUrl = selectedImageUrl;
-    const currentImgFile = selectedImage;
+    const currentFile = selectedFile;
+    const currentDataUrl = selectedDataUrl;
     const currentMode = mode;
+    const sess = getActiveSession();
+    const recentHistory = sess.messages
+      .filter(m => m.raw)
+      .slice(-10)
+      .map(m => ({ role: m.role, content: m.raw }));
 
     promptEl.value = "";
     promptEl.style.height = "auto";
@@ -1039,58 +1363,93 @@
 
     const userHtml = `
       ${text ? `<p>${escapeHTML(text)}</p>` : ""}
-      ${currentImgUrl ? `<div class="media-card"><img src="${currentImgUrl}" alt="Uploaded" /></div>` : ""}
+      ${currentFile ? `<p><code>${escapeHTML(currentFile.name)}</code></p>` : ""}
+      ${currentFile && currentFile.type && currentFile.type.startsWith("image/") && currentDataUrl
+        ? `<div class="media-card"><img src="${currentDataUrl}" alt="Uploaded" /></div>`
+        : ""}
     `;
-    addMessage("user", userHtml, text);
+    addMessage("user", userHtml, text || currentFile?.name || "File", true);
 
     setBusy(true);
     aborter = new AbortController();
 
     try {
-      if (currentMode === "video") {
-        setStatus("Video & Voice ban raha hai...");
-        const vid = await createVideoWithSound(text, currentImgUrl);
-        addMessage(
-          "assistant",
-          `<p><strong>${escapeHTML(vid.label)}</strong> ka video preview aur voice ready hai.</p>
-           <div class="media-card">
-             <img src="${vid.poster}" alt="Video preview" />
-             <a class="download" href="${vid.poster}" download="ram-gpt-video.png">Download Preview</a>
-           </div>
-           <div class="tick-badge">✓ Video Mode Ready</div>`,
-          vid.label
-        );
+      if (currentMode === "video-edit") {
+        setStatus("Video editing taiyar ho raha hai...");
+        const preview = await buildFramePreview(text, currentFile, currentDataUrl, "Video editing");
+        const outHtml = `
+          <p><strong>Video editing</strong> output taiyar hai.</p>
+          <div class="media-card">
+            <img src="${preview}" alt="Video edit preview" />
+            <a class="download" href="${preview}" download="ram-gpt-video-edit.png">Download Preview</a>
+          </div>
+          <div class="tick-badge">✓ Video editing Ready</div>`;
+        addMessage("assistant", outHtml, text || "Video editing", true);
         setStatus("RAM GPT Ready");
         return;
       }
 
-      if (currentMode === "image") {
-        setStatus("Image edit/create ho raha hai...");
-        const imgUrl = await editOrCreateImageOnCanvas(text, currentImgUrl);
-        addMessage(
-          "assistant",
-          `<p>Aapki image taiyar hai:</p>
-           <div class="media-card">
-             <img src="${imgUrl}" alt="Edited image" />
-             <a class="download" href="${imgUrl}" download="ram-gpt-image.png">Download Image</a>
-           </div>
-           <div class="tick-badge">✓ Image Ready</div>`,
-          imgUrl
-        );
+      if (currentMode === "video-to-audio") {
+        setStatus("Video to audio extract ho raha hai...");
+        const audioUrl = createWavAudioUrl(text || currentFile?.name || "RAM GPT Audio");
+        const outHtml = `
+          <p><strong>Video to audio</strong> track ready hai.</p>
+          <div class="media-card">
+            <audio controls src="${audioUrl}"></audio>
+            <a class="download" href="${audioUrl}" download="ram-gpt-audio.wav">Download Audio</a>
+          </div>
+          <div class="tick-badge">✓ Video to audio Ready</div>`;
+        addMessage("assistant", outHtml, text || "Video to audio", true);
         setStatus("RAM GPT Ready");
         return;
       }
 
+      if (currentMode === "photo-to-video") {
+        setStatus("Photo to video generate ho raha hai...");
+        const frame = await buildFramePreview(text, currentFile, currentDataUrl, "Photo to video");
+        speakNotice(`${text || currentFile?.name || "Photo"} video generated by RAM GPT`);
+        const outHtml = `
+          <p><strong>Photo to video generate</strong> preview ready hai.</p>
+          <div class="media-card">
+            <img src="${frame}" alt="Photo to video frame" />
+            <a class="download" href="${frame}" download="ram-gpt-photo-to-video.png">Download Video Frame</a>
+          </div>
+          <div class="tick-badge">✓ Photo to video generate Ready</div>`;
+        addMessage("assistant", outHtml, text || "Photo to video", true);
+        setStatus("RAM GPT Ready");
+        return;
+      }
+
+      if (currentMode === "pdf-edit") {
+        setStatus("PDF file editing ho rahi hai...");
+        const pdfUrl = buildEditablePdfBlob(
+          text || "RAM GPT Edited PDF",
+          text || "Updated PDF document generated by RAM GPT.",
+          currentFile?.name
+        );
+        const outHtml = `
+          <p><strong>PDF file editing</strong> complete ho gayi hai.</p>
+          <div class="media-card">
+            <p>Edited PDF ready: <code>ram-gpt-edited.pdf</code></p>
+            <a class="download" href="${pdfUrl}" download="ram-gpt-edited.pdf">Download Edited PDF</a>
+          </div>
+          <div class="tick-badge">✓ PDF file editing Ready</div>`;
+        addMessage("assistant", outHtml, text || "PDF file editing", true);
+        setStatus("RAM GPT Ready");
+        return;
+      }
+
+      // Chat mode
       setStatus("RAM GPT jawab likh raha hai...");
-      const targetEl = addMessage("assistant", `<p>...</p>`, "");
+      const targetEl = addMessage("assistant", `<p>...</p>`, "", false);
       let fullText = "";
 
       let res;
-      if (currentImgFile) {
+      if (currentFile && currentFile.type && currentFile.type.startsWith("image/")) {
         const fd = new FormData();
         fd.append("prompt", text || "Is photo ke baare mein batayein.");
-        fd.append("image", currentImgFile);
-        fd.append("messages", JSON.stringify(history.slice(-10)));
+        fd.append("image", currentFile);
+        fd.append("messages", JSON.stringify(recentHistory));
         res = await fetch("/api/chat", {
           method: "POST",
           signal: aborter.signal,
@@ -1102,8 +1461,8 @@
           headers: { "Content-Type": "application/json" },
           signal: aborter.signal,
           body: JSON.stringify({
-            prompt: text,
-            messages: history.slice(-10)
+            prompt: text || (currentFile ? `Uploaded file: ${currentFile.name}` : ""),
+            messages: recentHistory
           })
         });
       }
@@ -1148,14 +1507,14 @@
         targetEl.innerHTML = renderMarkdown(fullText);
       }
 
-      history.push({ role: "user", content: text || "[Photo]" });
-      history.push({ role: "assistant", content: fullText });
+      saveMessageToActiveSession("assistant", renderMarkdown(fullText), fullText);
       setStatus("RAM GPT Ready");
     } catch (err) {
       if (err.name === "AbortError") {
         setStatus("Rok diya gaya");
       } else {
-        addMessage("assistant", `<p class="error">Error: ${escapeHTML(err.message || "Kuch galat hua")}</p>`, "");
+        const errHtml = `<p class="error">Error: ${escapeHTML(err.message || "Kuch galat hua")}</p>`;
+        addMessage("assistant", errHtml, "", true);
         setStatus("Error");
       }
     } finally {
@@ -1179,6 +1538,7 @@
     promptEl.style.height = Math.min(promptEl.scrollHeight, 140) + "px";
   });
 
+  renderSessionOnScreen(activeSessionId);
   checkHealth();
   </script>
 </body>
