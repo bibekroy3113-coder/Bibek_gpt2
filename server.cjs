@@ -7,6 +7,9 @@ const multer = require("multer");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 
+const SYSTEM_PROMPT =
+  "Tumhara naam RAM GPT hai. Tum ek AI assistant ho jise Ram ne banaya hai. Kabhi bhi khud ko ChatGPT ya OpenAI ka model mat batao; agar koi naam ya identity pooche to hamesha batao ki tum RAM GPT ho.";
+
 app.use(cors());
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ extended: true, limit: "25mb" }));
@@ -73,6 +76,14 @@ function normalizeMessages(rawMessages, promptText, imageDataUrl) {
         { type: "image_url", image_url: { url: imageDataUrl } }
       ]
     };
+  }
+
+  const hasSystem = cleaned.some((m) => m.role === "system");
+  if (!hasSystem && cleaned.length > 0) {
+    cleaned.unshift({
+      role: "system",
+      content: SYSTEM_PROMPT
+    });
   }
 
   return cleaned;
