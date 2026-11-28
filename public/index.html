@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAM GPT (Public)</title>
+  <title>RAM GPT</title>
   <style>
     :root {
       --bg: #080b13;
@@ -34,7 +34,7 @@
       padding: 0 14px;
     }
     header {
-      height: 68px;
+      height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -43,7 +43,7 @@
       top: 0;
       background: #080b13ef;
       backdrop-filter: blur(16px);
-      z-index: 4;
+      z-index: 10;
       gap: 10px;
     }
     .brand {
@@ -54,9 +54,9 @@
       font-size: 20px;
     }
     .logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 13px;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
       background: linear-gradient(135deg, var(--accent), var(--cyan));
       display: grid;
       place-items: center;
@@ -87,14 +87,14 @@
     .dot.bad { background: var(--red); }
     main {
       flex: 1;
-      padding: 28px 0 190px;
+      padding: 24px 0 155px;
     }
     .welcome {
       text-align: center;
-      padding: 8vh 10px 30px;
+      padding: 10vh 10px 30px;
     }
     .welcome h1 {
-      font-size: clamp(30px, 6vw, 50px);
+      font-size: clamp(30px, 6vw, 48px);
       margin: 0 0 8px;
     }
     .welcome p {
@@ -104,7 +104,7 @@
     .messages {
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
     .msg {
       display: flex;
@@ -203,17 +203,16 @@
       font-weight: 600;
     }
     .media-card {
-      margin-top: 12px;
+      margin-top: 10px;
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 10px;
       background: #0b111c;
     }
-    .media-card img,
-    .media-card video {
+    .media-card img {
       display: block;
       max-width: 100%;
-      max-height: 520px;
+      max-height: 460px;
       border-radius: 9px;
       background: #05080f;
     }
@@ -231,99 +230,138 @@
       margin-top: 10px;
     }
     .error { color: #ff9aaa; }
+
     .composer-wrap {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      padding: 14px max(14px, calc((100vw - 972px) / 2)) calc(14px + env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, transparent, #080b13 22%);
-      z-index: 5;
+      padding: 12px max(14px, calc((100vw - 972px) / 2)) calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, transparent, #080b13 28%);
+      z-index: 20;
     }
     .composer {
+      position: relative;
       border: 1px solid #34445e;
       background: #111a29;
-      border-radius: 18px;
-      padding: 10px;
-      box-shadow: 0 15px 50px #0008;
+      border-radius: 24px;
+      padding: 8px 10px;
+      box-shadow: 0 15px 50px #0009;
     }
-    .toolbar {
+
+    .plus-menu {
+      position: absolute;
+      bottom: calc(100% + 14px);
+      left: 0;
+      width: 270px;
+      background: #161f30;
+      border: 1px solid #334460;
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 30;
+      animation: popUp 0.16s ease-out;
+    }
+    .plus-menu.open { display: flex; }
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .menu-item {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-    }
-    .tool {
-      border: 1px solid #30415b;
-      background: #17243a;
-      color: #c6d5ed;
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .tool.active {
-      border-color: #8772ff;
-      color: #c4b8ff;
-      background: #29254b;
-    }
-    .tool.stop {
-      background: #482536;
-      color: #ffc0ce;
-    }
-    .input-row {
-      display: flex;
-      gap: 9px;
-      align-items: flex-end;
-    }
-    .input-row textarea {
-      flex: 1;
-      resize: none;
-      min-height: 48px;
-      max-height: 150px;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: var(--text);
-      font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      padding: 11px 8px;
-    }
-    .send {
-      width: 46px;
-      height: 46px;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 10px 12px;
       border: 0;
       border-radius: 13px;
-      background: linear-gradient(135deg, #7a61ff, #26bcd2);
-      color: white;
-      font-size: 20px;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
+      text-align: left;
+      transition: background 0.15s;
+    }
+    .menu-item:hover, .menu-item:active {
+      background: #223049;
+    }
+    .menu-item.active-mode {
+      background: rgba(124, 92, 255, 0.18);
+      color: #c8bcff;
+    }
+    .menu-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: #212e45;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
       flex-shrink: 0;
     }
-    .send:disabled { opacity: 0.5; cursor: not-allowed; }
-    .small-status {
-      font-size: 11px;
-      color: var(--muted);
-      padding: 6px 4px 0;
-      min-height: 22px;
+    .menu-item.active-mode .menu-icon {
+      background: var(--accent);
+      color: white;
     }
-    .small-status.ok { color: #6df2be; }
-    .small-status.error { color: #ff9aaa; }
+    .menu-divider {
+      height: 1px;
+      background: #29384f;
+      margin: 4px 8px;
+    }
+
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 6px;
+      font-size: 12px;
+    }
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.18);
+      border: 1px solid rgba(124, 92, 255, 0.4);
+      color: #c4b8ff;
+      font-weight: 600;
+    }
+    .mode-pill.img-mode {
+      background: rgba(40, 215, 229, 0.15);
+      border-color: rgba(40, 215, 229, 0.4);
+      color: #7eeef7;
+    }
+    .mode-pill.vid-mode {
+      background: rgba(49, 214, 154, 0.15);
+      border-color: rgba(49, 214, 154, 0.4);
+      color: #74f2c3;
+    }
+    .status-mini {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
     .attachment {
       display: none;
       align-items: center;
       gap: 10px;
       color: #9edfe4;
       font-size: 12px;
-      padding: 8px 6px;
+      padding: 7px 8px;
       background: #0b111c;
       border: 1px solid #29384f;
-      border-radius: 12px;
+      border-radius: 14px;
       margin-bottom: 8px;
     }
     .attachment.show { display: flex; }
     .attachment img {
-      width: 56px;
-      height: 56px;
+      width: 48px;
+      height: 48px;
       object-fit: cover;
       border-radius: 9px;
       border: 1px solid #34445d;
@@ -331,22 +369,174 @@
     .attachment-meta {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
       min-width: 0;
     }
-    .green-tick {
-      color: #31d69a;
-      font-weight: 700;
-    }
+    .green-tick { color: #31d69a; font-weight: 700; }
     .attachment button {
       margin-left: auto;
       background: #482536;
       border: 0;
       color: #ffb7c7;
-      border-radius: 7px;
+      border-radius: 8px;
       padding: 6px 10px;
       cursor: pointer;
     }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Big, Thick, Glowing RGB Plus Button */
+    @keyframes rgbGlow {
+      0% {
+        border-color: #ff2a5f;
+        box-shadow: 0 0 12px rgba(255, 42, 95, 0.75), inset 0 0 8px rgba(255, 42, 95, 0.35);
+      }
+      25% {
+        border-color: #ffbe0b;
+        box-shadow: 0 0 14px rgba(255, 190, 11, 0.75), inset 0 0 8px rgba(255, 190, 11, 0.35);
+      }
+      50% {
+        border-color: #00f5a0;
+        box-shadow: 0 0 14px rgba(0, 245, 160, 0.75), inset 0 0 8px rgba(0, 245, 160, 0.35);
+      }
+      75% {
+        border-color: #00d9f5;
+        box-shadow: 0 0 14px rgba(0, 217, 245, 0.8), inset 0 0 8px rgba(0, 217, 245, 0.35);
+      }
+      100% {
+        border-color: #b517ff;
+        box-shadow: 0 0 12px rgba(181, 23, 255, 0.75), inset 0 0 8px rgba(181, 23, 255, 0.35);
+      }
+    }
+
+    @keyframes rgbText {
+      0% { color: #ff4d79; text-shadow: 0 0 8px rgba(255, 77, 121, 0.85); }
+      25% { color: #ffd13b; text-shadow: 0 0 8px rgba(255, 209, 59, 0.85); }
+      50% { color: #2effb0; text-shadow: 0 0 8px rgba(46, 255, 176, 0.85); }
+      75% { color: #38e8ff; text-shadow: 0 0 8px rgba(56, 232, 255, 0.9); }
+      100% { color: #d46bff; text-shadow: 0 0 8px rgba(212, 107, 255, 0.85); }
+    }
+
+    .plus-btn {
+      width: 50px;
+      height: 50px;
+      border: 3px solid #00d9f5;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #1d2942, #0d1322);
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      animation: rgbGlow 3.2s linear infinite, rgbText 3.2s linear infinite;
+      transition: transform 0.22s ease;
+    }
+    .plus-btn:active {
+      transform: scale(0.94);
+    }
+    .plus-btn.rotated {
+      transform: rotate(45deg) scale(1.04);
+    }
+
+    .input-row textarea {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 140px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font: 15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      padding: 10px 4px;
+    }
+    .send {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #7a61ff, #26bcd2);
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    .send:disabled { opacity: 0.5; cursor: not-allowed; }
+    .stop-btn {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 50%;
+      background: #ff5c77;
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .cam-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .cam-modal.open { display: flex; }
+    .cam-box {
+      width: 100%;
+      max-width: 460px;
+      background: #121a2a;
+      border: 1px solid #30415c;
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cam-box video {
+      width: 100%;
+      max-height: 360px;
+      border-radius: 14px;
+      background: #060911;
+      object-fit: cover;
+    }
+    .cam-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+    }
+    .cam-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      background: #23324d;
+    }
+    .cam-btn.capture {
+      background: linear-gradient(135deg, #7a61ff, #26bcd2);
+    }
+    .cam-btn.cancel {
+      background: #482536;
+      color: #ffc2d0;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -366,13 +556,47 @@
     <main>
       <section id="welcome" class="welcome">
         <h1>Welcome to <span class="gradient">RAM GPT</span></h1>
-        <p>Chat, code, photo edit/background/name change aur voice-enabled video generation — sab ek jagah.</p>
+        <p>Neeche chamakte hue <strong>＋</strong> button dabakar har option ka alag function use karein.</p>
       </section>
       <div id="messages" class="messages"></div>
     </main>
 
     <div class="composer-wrap">
       <div class="composer">
+        <div id="plusMenu" class="plus-menu">
+          <button id="cameraActionBtn" class="menu-item" type="button" data-action="camera">
+            <span class="menu-icon">📷</span>
+            <span>Camera</span>
+          </button>
+          <button id="galleryActionBtn" class="menu-item" type="button" data-action="gallery">
+            <span class="menu-icon">🖼️</span>
+            <span>Photos / Gallery</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button class="menu-item active-mode" type="button" data-mode="chat">
+            <span class="menu-icon">✦</span>
+            <span>Chat Assistant</span>
+          </button>
+          <button class="menu-item" type="button" data-mode="image">
+            <span class="menu-icon">🎨</span>
+            <span>Create / Edit Image</span>
+          </button>
+          <button class="menu-item" type="button" data-mode="video">
+            <span class="menu-icon">🎬</span>
+            <span>Photo / Prompt Video</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button id="clearChatActionBtn" class="menu-item" type="button" data-action="clear">
+            <span class="menu-icon">🧹</span>
+            <span>New Chat / Clear</span>
+          </button>
+        </div>
+
+        <div class="mode-bar">
+          <span id="activeModePill" class="mode-pill">✦ Chat Mode</span>
+          <span id="status" class="status-mini">RAM GPT Ready</span>
+        </div>
+
         <div id="attachment" class="attachment">
           <img id="previewImage" alt="Selected preview" />
           <div class="attachment-meta">
@@ -382,21 +606,26 @@
           <button id="removeAttachment" type="button">Remove</button>
         </div>
 
-        <div class="toolbar">
-          <button class="tool active" type="button" data-mode="chat">✦ Chat</button>
-          <button class="tool" type="button" data-mode="image">▧ Edit / Create Image</button>
-          <button class="tool" type="button" data-mode="video">▶ Photo / Prompt Video</button>
-          <button id="attachBtn" class="tool" type="button">＋ Add Image</button>
-          <button id="stopBtn" class="tool stop hidden" type="button">Stop</button>
-          <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
-        </div>
-
         <div class="input-row">
-          <textarea id="prompt" rows="1" placeholder="Kuch bhi likhein ya photo ke saath edit/background/name/video prompt dein..."></textarea>
+          <button id="plusBtn" class="plus-btn" type="button" title="Options">+</button>
+          <textarea id="prompt" rows="1" placeholder="RAM GPT se kuch bhi poochhein..."></textarea>
+          <button id="stopBtn" class="stop-btn hidden" type="button" title="Stop">■</button>
           <button id="sendBtn" class="send" type="button" title="Send">➤</button>
         </div>
 
-        <div id="status" class="small-status">RAM GPT Ready</div>
+        <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
+      </div>
+    </div>
+  </div>
+
+  <div id="camModal" class="cam-modal">
+    <div class="cam-box">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <div class="cam-actions">
+        <button id="camSwitchBtn" class="cam-btn" type="button">Flip</button>
+        <button id="camCaptureBtn" class="cam-btn capture" type="button">Click Photo</button>
+        <button id="camCloseBtn" class="cam-btn cancel" type="button">Close</button>
       </div>
     </div>
   </div>
@@ -409,6 +638,14 @@
   const statusEl = $("#status");
   const healthDot = $("#healthDot");
   const healthText = $("#healthText");
+  const plusBtn = $("#plusBtn");
+  const plusMenu = $("#plusMenu");
+  const activeModePill = $("#activeModePill");
+
+  const camModal = $("#camModal");
+  const camVideo = $("#camVideo");
+  let camStream = null;
+  let facingMode = "environment";
 
   let mode = "chat";
   let history = [];
@@ -437,18 +674,163 @@
     }
   }
 
-  function setStatus(text, kind = "") {
+  function setStatus(text) {
     statusEl.textContent = text;
-    statusEl.className = "small-status " + kind;
   }
+
+  function switchMode(newMode) {
+    mode = newMode;
+    document.querySelectorAll(".menu-item[data-mode]").forEach(btn => {
+      btn.classList.toggle("active-mode", btn.dataset.mode === newMode);
+    });
+
+    if (newMode === "chat") {
+      activeModePill.textContent = "✦ Chat Mode";
+      activeModePill.className = "mode-pill";
+      promptEl.placeholder = "RAM GPT se kuch bhi poochhein...";
+      setStatus("Chat active");
+    } else if (newMode === "image") {
+      activeModePill.textContent = "🎨 Image Edit / Create Mode";
+      activeModePill.className = "mode-pill img-mode";
+      promptEl.placeholder = "Image ke liye prompt likhein (e.g. Gaming background + naam)...";
+      setStatus("Image studio active");
+    } else if (newMode === "video") {
+      activeModePill.textContent = "🎬 Video + Voice Mode";
+      activeModePill.className = "mode-pill vid-mode";
+      promptEl.placeholder = "Video ke liye text ya photo prompt likhein...";
+      setStatus("Video studio active");
+    }
+    closeMenu();
+  }
+
+  function openGalleryPicker() {
+    closeMenu();
+    setStatus("Gallery khul rahi hai...");
+    $("#imageInput").click();
+  }
+
+  async function openCameraModal() {
+    closeMenu();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $("#cameraInput").click();
+      return;
+    }
+    try {
+      stopCameraStream();
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode },
+        audio: false
+      });
+      camVideo.srcObject = camStream;
+      camModal.classList.add("open");
+      setStatus("Camera ready");
+    } catch (_) {
+      $("#cameraInput").click();
+    }
+  }
+
+  function stopCameraStream() {
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+    }
+    camVideo.srcObject = null;
+  }
+
+  function closeCameraModal() {
+    stopCameraStream();
+    camModal.classList.remove("open");
+  }
+
+  async function flipCamera() {
+    facingMode = facingMode === "environment" ? "user" : "environment";
+    await openCameraModal();
+  }
+
+  function capturePhotoFromCamera() {
+    if (!camVideo.videoWidth || !camVideo.videoHeight) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = camVideo.videoWidth;
+    canvas.height = camVideo.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(camVideo, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const file = new File([blob], `camera-${Date.now()}.jpg`, { type: "image/jpeg" });
+      handleFileSelect(file);
+      closeCameraModal();
+      setStatus("Camera photo added");
+    }, "image/jpeg", 0.92);
+  }
+
+  function clearChatSession() {
+    closeMenu();
+    aborter?.abort();
+    history = [];
+    messagesEl.innerHTML = "";
+    clearAttachment();
+    $("#welcome")?.classList.remove("hidden");
+    setStatus("New chat started");
+  }
+
+  function toggleMenu(e) {
+    e.stopPropagation();
+    const isOpen = plusMenu.classList.toggle("open");
+    plusBtn.classList.toggle("rotated", isOpen);
+  }
+
+  function closeMenu() {
+    plusMenu.classList.remove("open");
+    plusBtn.classList.remove("rotated");
+  }
+
+  plusBtn.addEventListener("click", toggleMenu);
+  document.addEventListener("click", e => {
+    if (!plusMenu.contains(e.target) && e.target !== plusBtn) {
+      closeMenu();
+    }
+  });
+
+  document.querySelectorAll(".menu-item[data-mode]").forEach(btn => {
+    btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+  });
+
+  $("#cameraActionBtn").addEventListener("click", openCameraModal);
+  $("#galleryActionBtn").addEventListener("click", openGalleryPicker);
+  $("#clearChatActionBtn").addEventListener("click", clearChatSession);
+
+  $("#camSwitchBtn").addEventListener("click", flipCamera);
+  $("#camCaptureBtn").addEventListener("click", capturePhotoFromCamera);
+  $("#camCloseBtn").addEventListener("click", closeCameraModal);
+
+  function handleFileSelect(file) {
+    if (!file) return;
+    if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
+    selectedImage = file;
+    selectedImageUrl = URL.createObjectURL(file);
+    $("#previewImage").src = selectedImageUrl;
+    $("#attachmentName").textContent = file.name || "Photo";
+    $("#attachment").classList.add("show");
+  }
+
+  $("#imageInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+  $("#cameraInput").addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
+
+  function clearAttachment() {
+    if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
+    selectedImage = null;
+    selectedImageUrl = "";
+    $("#imageInput").value = "";
+    $("#cameraInput").value = "";
+    $("#attachment").classList.remove("show");
+    $("#previewImage").removeAttribute("src");
+    $("#attachmentName").textContent = "";
+  }
+  $("#removeAttachment").addEventListener("click", clearAttachment);
 
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, c => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
 
@@ -467,10 +849,7 @@
     );
     safe = safe.replace(/`([^`\n]+)`/g, "<code>$1</code>");
     safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    return safe
-      .split(/\n{2,}/)
-      .map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`)
-      .join("");
+    return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
   }
 
   function addMessage(role, html, raw = "") {
@@ -487,52 +866,23 @@
     return row.querySelector(".content");
   }
 
-  async function readErrorMessage(response, fallback) {
-    const raw = await response.text().catch(() => "");
-    if (!raw) return fallback;
-    try {
-      const parsed = JSON.parse(raw);
-      return parsed.error || parsed.message || fallback;
-    } catch {
-      return raw.slice(0, 220) || fallback;
-    }
-  }
-
   messagesEl.addEventListener("click", async e => {
     const btn = e.target.closest(".copy-btn");
     if (!btn) return;
-    const pre = btn.closest("pre");
-    const code = pre?.querySelector("code")?.innerText;
+    const code = btn.closest("pre")?.querySelector("code")?.innerText;
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
       btn.textContent = "Copied ✓";
       btn.classList.add("done");
-      setTimeout(() => {
-        btn.textContent = "Copy";
-        btn.classList.remove("done");
-      }, 1800);
-    } catch {
-      btn.textContent = "Copy failed";
-    }
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
+    } catch { btn.textContent = "Copy failed"; }
   });
 
   function setBusy(v) {
     busy = v;
-    $("#sendBtn").disabled = v;
-    $("#stopBtn")?.classList.toggle("hidden", !v);
-  }
-
-  function clearAttachment() {
-    if (selectedImageUrl) {
-      URL.revokeObjectURL(selectedImageUrl);
-    }
-    selectedImage = null;
-    selectedImageUrl = "";
-    $("#imageInput").value = "";
-    $("#attachment")?.classList.remove("show");
-    $("#previewImage")?.removeAttribute("src");
-    $("#attachmentName").textContent = "";
+    $("#sendBtn").classList.toggle("hidden", v);
+    $("#stopBtn").classList.toggle("hidden", !v);
   }
 
   function extractLabelText(prompt) {
@@ -540,9 +890,7 @@
     if (!raw) return "RAM GPT";
     const afterColon = raw.split(":").pop().trim();
     const nameMatch = afterColon.match(/(?:naam|name)\s*(?:likh\s*do|banao|kar\s*do|change\s*karke|badal\s*kar)?\s*[:-]?\s*([A-Za-z0-9_ ]{1,32})$/i);
-    if (nameMatch && nameMatch[1]) {
-      return nameMatch[1].trim();
-    }
+    if (nameMatch && nameMatch[1]) return nameMatch[1].trim();
     const cleaned = afterColon
       .replace(/\b(is\s*photo\s*ka|photo\s*ka|image\s*ka|background\s*remove|remove\s*background|bg\s*remove|new\s*background|naya\s*background|gaming\s*background|background\s*laga\s*do|laga\s*do|naam\s*change\s*kar\s*do|change\s*kar\s*do|badal\s*kar|likh\s*do|banao|kar\s*do|edit|text|poster|banner|photo|video|voice|sound)\b/gi, " ")
       .replace(/\s{2,}/g, " ")
@@ -558,22 +906,6 @@
     return "pro";
   }
 
-  function shouldRenderImageOutput(prompt, hasImage, currentMode) {
-    if (currentMode === "image") return true;
-    if (hasImage && /(naam|name|likh|banao|change|badal|edit|text|poster|banner|photo|background|bg|gaming|remove)/i.test(String(prompt || ""))) {
-      return true;
-    }
-    return false;
-  }
-
-  function shouldRenderVideoOutput(prompt, currentMode) {
-    if (currentMode === "video") return true;
-    if (/\b(video|reel|shorts|animate|animation|motion)\b/i.test(String(prompt || ""))) {
-      return true;
-    }
-    return false;
-  }
-
   function drawStyledFrame(ctx, w, h, prompt, sourceImg) {
     const theme = detectStyleTheme(prompt);
     const label = extractLabelText(prompt);
@@ -585,14 +917,9 @@
       g.addColorStop(1, "#041b29");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-
       ctx.strokeStyle = "#28d7e5";
       ctx.lineWidth = Math.max(4, Math.round(Math.min(w, h) * 0.012));
       ctx.strokeRect(20, 20, w - 40, h - 40);
-
-      ctx.strokeStyle = "#9b87ff";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(32, 32, w - 64, h - 64);
     } else if (theme === "sunset") {
       const g = ctx.createLinearGradient(0, 0, w, h);
       g.addColorStop(0, "#3b1235");
@@ -627,33 +954,27 @@
       const drawH = Math.round(sourceImg.naturalHeight * scale);
       const dx = Math.round((w - drawW) / 2);
       const dy = Math.round(padTop + (availH - drawH) / 2);
-
-      ctx.save();
-      ctx.shadowColor = theme === "gaming" ? "rgba(40, 215, 229, 0.55)" : "rgba(0, 0, 0, 0.55)";
-      ctx.shadowBlur = 24;
       ctx.drawImage(sourceImg, dx, dy, drawW, drawH);
-      ctx.restore();
     }
 
     const barH = Math.max(74, Math.round(h * 0.14));
     const yPos = h - barH;
     ctx.fillStyle = "rgba(8, 11, 19, 0.9)";
     ctx.fillRect(0, yPos, w, barH);
-
     ctx.fillStyle = theme === "gaming" ? "#28d7e5" : "#9b87ff";
     ctx.fillRect(0, yPos, w, 3);
 
     const fontSize = Math.max(26, Math.round(barH * 0.45));
-    ctx.font = `900 ${fontSize}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    ctx.font = `900 ${fontSize}px system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#ffffff";
     ctx.fillText(label, w / 2, yPos + barH * 0.44);
 
     const subSize = Math.max(13, Math.round(barH * 0.18));
-    ctx.font = `700 ${subSize}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    ctx.font = `700 ${subSize}px system-ui, sans-serif`;
     ctx.fillStyle = "#91a0b7";
-    ctx.fillText("RAM GPT • PRO EDIT", w / 2, yPos + barH * 0.78);
+    ctx.fillText("RAM GPT • STUDIO", w / 2, yPos + barH * 0.78);
   }
 
   function loadImageElement(srcUrl) {
@@ -679,28 +1000,8 @@
 
   function playVoiceAndSound(text) {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        const audioCtx = new AudioCtx();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(783.99, audioCtx.currentTime + 0.25);
-        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.45);
-      }
-    } catch (_) {}
-
-    try {
       if ("speechSynthesis" in window && text) {
         const utter = new SpeechSynthesisUtterance(text);
-        utter.rate = 1.0;
-        utter.pitch = 1.0;
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(utter);
       }
@@ -712,6 +1013,15 @@
     const label = extractLabelText(prompt);
     playVoiceAndSound(`${label} by RAM GPT`);
     return { poster: dataUrl, label };
+  }
+
+  async function readErrorMessage(response, fallback) {
+    const raw = await response.text().catch(() => "");
+    if (!raw) return fallback;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed.error || parsed.message || fallback;
+    } catch { return raw.slice(0, 220) || fallback; }
   }
 
   async function sendMessage() {
@@ -737,53 +1047,66 @@
     aborter = new AbortController();
 
     try {
-      if (shouldRenderVideoOutput(text, currentMode)) {
-        setStatus("Video aur voice generate ho raha hai...", "");
+      if (currentMode === "video") {
+        setStatus("Video & Voice ban raha hai...");
         const vid = await createVideoWithSound(text, currentImgUrl);
         addMessage(
           "assistant",
-          `<p><strong>${escapeHTML(vid.label)}</strong> ke liye preview aur voice ready hai.</p>
+          `<p><strong>${escapeHTML(vid.label)}</strong> ka video preview aur voice ready hai.</p>
            <div class="media-card">
-             <img src="${vid.poster}" alt="Generated preview" />
-             <a class="download" href="${vid.poster}" download="ram-gpt-preview.png">Download Preview</a>
+             <img src="${vid.poster}" alt="Video preview" />
+             <a class="download" href="${vid.poster}" download="ram-gpt-video.png">Download Preview</a>
            </div>
-           <div class="tick-badge">✓ Ready</div>`,
+           <div class="tick-badge">✓ Video Mode Ready</div>`,
           vid.label
         );
-        setStatus("RAM GPT Ready", "ok");
+        setStatus("RAM GPT Ready");
         return;
       }
 
-      if (shouldRenderImageOutput(text, Boolean(currentImgFile), currentMode)) {
-        setStatus("Image edit/create ho raha hai...", "");
+      if (currentMode === "image") {
+        setStatus("Image edit/create ho raha hai...");
         const imgUrl = await editOrCreateImageOnCanvas(text, currentImgUrl);
         addMessage(
           "assistant",
-          `<p>Aapke prompt ke hisab se image taiyar hai:</p>
+          `<p>Aapki image taiyar hai:</p>
            <div class="media-card">
-             <img src="${imgUrl}" alt="Generated image" />
+             <img src="${imgUrl}" alt="Edited image" />
              <a class="download" href="${imgUrl}" download="ram-gpt-image.png">Download Image</a>
            </div>
            <div class="tick-badge">✓ Image Ready</div>`,
           imgUrl
         );
-        setStatus("RAM GPT Ready", "ok");
+        setStatus("RAM GPT Ready");
         return;
       }
 
-      setStatus("RAM GPT soch raha hai...", "");
+      setStatus("RAM GPT jawab likh raha hai...");
       const targetEl = addMessage("assistant", `<p>...</p>`, "");
       let fullText = "";
 
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: aborter.signal,
-        body: JSON.stringify({
-          prompt: text,
-          messages: history.slice(-10)
-        })
-      });
+      let res;
+      if (currentImgFile) {
+        const fd = new FormData();
+        fd.append("prompt", text || "Is photo ke baare mein batayein.");
+        fd.append("image", currentImgFile);
+        fd.append("messages", JSON.stringify(history.slice(-10)));
+        res = await fetch("/api/chat", {
+          method: "POST",
+          signal: aborter.signal,
+          body: fd
+        });
+      } else {
+        res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: aborter.signal,
+          body: JSON.stringify({
+            prompt: text,
+            messages: history.slice(-10)
+          })
+        });
+      }
 
       if (!res.ok) {
         const errMsg = await readErrorMessage(res, "Chat request failed");
@@ -825,15 +1148,15 @@
         targetEl.innerHTML = renderMarkdown(fullText);
       }
 
-      history.push({ role: "user", content: text });
+      history.push({ role: "user", content: text || "[Photo]" });
       history.push({ role: "assistant", content: fullText });
-      setStatus("RAM GPT Ready", "ok");
+      setStatus("RAM GPT Ready");
     } catch (err) {
       if (err.name === "AbortError") {
-        setStatus("Rok diya gaya", "");
+        setStatus("Rok diya gaya");
       } else {
         addMessage("assistant", `<p class="error">Error: ${escapeHTML(err.message || "Kuch galat hua")}</p>`, "");
-        setStatus(err.message || "Error", "error");
+        setStatus("Error");
       }
     } finally {
       setBusy(false);
@@ -841,45 +1164,19 @@
     }
   }
 
-  document.querySelectorAll(".tool[data-mode]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tool[data-mode]").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      mode = btn.dataset.mode;
-    });
-  });
+  $("#sendBtn").addEventListener("click", sendMessage);
+  $("#stopBtn").addEventListener("click", () => aborter?.abort());
 
-  $("#attachBtn")?.addEventListener("click", () => $("#imageInput")?.click());
-
-  $("#imageInput")?.addEventListener("change", e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
-    selectedImage = file;
-    selectedImageUrl = URL.createObjectURL(file);
-    $("#previewImage").src = selectedImageUrl;
-    $("#attachmentName").textContent = file.name;
-    $("#attachment")?.classList.add("show");
-  });
-
-  $("#removeAttachment")?.addEventListener("click", clearAttachment);
-
-  $("#sendBtn")?.addEventListener("click", sendMessage);
-
-  $("#stopBtn")?.addEventListener("click", () => {
-    aborter?.abort();
-  });
-
-  promptEl?.addEventListener("keydown", e => {
+  promptEl.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
     }
   });
 
-  promptEl?.addEventListener("input", () => {
+  promptEl.addEventListener("input", () => {
     promptEl.style.height = "auto";
-    promptEl.style.height = Math.min(promptEl.scrollHeight, 150) + "px";
+    promptEl.style.height = Math.min(promptEl.scrollHeight, 140) + "px";
   });
 
   checkHealth();
