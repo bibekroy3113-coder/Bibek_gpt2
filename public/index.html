@@ -7,9 +7,9 @@
   <style>
     :root {
       --bg: #080b13;
-      --panel: #101725;
-      --panel2: #161f30;
-      --line: #27354c;
+      --panel: #0e1420;
+      --panel2: #151f30;
+      --line: #25334a;
       --text: #edf3ff;
       --muted: #93a2b9;
       --accent: #7c5cff;
@@ -34,7 +34,7 @@
       padding: 0 14px;
     }
 
-    /* Top Bar (like screenshot) */
+    /* Header */
     header {
       height: 62px;
       display: flex;
@@ -42,7 +42,7 @@
       justify-content: space-between;
       position: sticky;
       top: 0;
-      background: rgba(8, 11, 19, 0.9);
+      background: rgba(8, 11, 19, 0.92);
       backdrop-filter: blur(16px);
       z-index: 15;
       gap: 10px;
@@ -91,7 +91,7 @@
     .top-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-shrink: 0;
     }
     .dot {
@@ -103,12 +103,12 @@
     .dot.ok { background: var(--green); }
     .dot.bad { background: var(--red); }
 
-    /* History Drawer */
+    /* Professional Drawer (Screenshot Style) */
     .history-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 7, 14, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
       display: none;
       z-index: 40;
       justify-content: flex-start;
@@ -116,109 +116,200 @@
     .history-backdrop.open { display: flex; }
     .history-panel {
       width: 100%;
-      max-width: 350px;
+      max-width: 360px;
       height: 100%;
-      background: #0e1523;
-      border-right: 1px solid #283852;
+      background: #090c12;
+      border-right: 1px solid #1e283b;
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       overflow-y: auto;
     }
-    .history-top {
+    .drawer-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      border-bottom: 1px solid #233148;
-      padding-bottom: 12px;
+      padding-bottom: 6px;
     }
-    .history-top h2 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 800;
-    }
-    .new-chat-btn {
-      border: 0;
-      background: linear-gradient(135deg, #7a61ff, #26bcd2);
-      color: white;
-      border-radius: 9px;
-      padding: 7px 11px;
-      font-size: 12px;
+    .drawer-title {
+      font-size: 18px;
       font-weight: 700;
+      color: #f0f5ff;
+      margin: 0;
+    }
+    .drawer-close {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #dce6f7;
+      font-size: 18px;
       cursor: pointer;
     }
-    .close-hist-btn {
-      border: 1px solid #344561;
-      background: #182338;
-      color: #dce7fa;
-      border-radius: 9px;
-      padding: 7px 10px;
-      font-size: 12px;
+    .drawer-close:hover { background: #172033; }
+
+    .drawer-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 10px;
+      border: 0;
+      border-radius: 14px;
+      background: transparent;
+      color: #e8effc;
+      font-size: 15px;
+      font-weight: 500;
       cursor: pointer;
+      text-align: left;
+    }
+    .drawer-nav-btn:hover { background: #141c2c; }
+    .drawer-nav-icon {
+      width: 24px;
+      text-align: center;
+      font-size: 17px;
+      color: #c3d0e6;
+      flex-shrink: 0;
+    }
+    .search-box-wrap {
+      padding: 2px 10px 6px;
+      display: none;
+    }
+    .search-box-wrap.open { display: block; }
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid #293852;
+      background: #121a29;
+      color: #edf3ff;
+      font-size: 13px;
+      outline: 0;
+    }
+
+    .drawer-section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #9ba9c0;
+      padding: 10px 10px 4px;
+    }
+    .history-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #7d8da6;
+      padding: 10px 10px 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
     }
     .history-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 2px;
     }
     .history-item {
-      border: 1px solid #25344d;
-      background: #131c2e;
-      border-radius: 13px;
-      padding: 10px 12px;
+      border: 0;
+      background: transparent;
+      border-radius: 22px;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       cursor: pointer;
+      text-align: left;
     }
-    .history-item:hover {
-      background: #19253d;
-      border-color: #46618c;
-    }
-    .history-item.active {
-      border-color: #8772ff;
-      background: #1b223d;
-    }
+    .history-item:hover { background: #141c2c; }
+    .history-item.active { background: #1c2438; }
     .history-meta {
       min-width: 0;
       flex: 1;
     }
     .history-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #edf3ff;
+      font-size: 14px;
+      font-weight: 500;
+      color: #eaf0fc;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .history-sub {
       font-size: 11px;
-      color: var(--muted);
+      color: #8494ad;
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .del-hist-btn {
       border: 0;
-      background: #3d1f2e;
-      color: #ff9cb2;
+      background: transparent;
+      color: #9aa8bf;
       border-radius: 8px;
-      padding: 5px 8px;
-      font-size: 11px;
+      padding: 4px 7px;
+      font-size: 12px;
       cursor: pointer;
       flex-shrink: 0;
     }
+    .del-hist-btn:hover {
+      background: #381c2b;
+      color: #ff9cb2;
+    }
     .history-empty {
-      color: var(--muted);
+      color: #7c8ca6;
       font-size: 13px;
-      text-align: center;
-      padding: 32px 12px;
+      padding: 14px 10px;
+    }
+    .drawer-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid #1b2436;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #2f7a4b;
+      color: white;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .user-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e8effc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .upgrade-pill {
+      border: 0;
+      background: #1d2942;
+      color: #a8c2ff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     main {
       flex: 1;
-      padding: 18px 0 155px;
+      padding: 18px 0 160px;
     }
     .welcome {
       text-align: center;
@@ -364,7 +455,7 @@
     }
     .error { color: #ff9aaa; }
 
-    /* Bottom Composer (like screenshot pill bar) */
+    /* Composer with RGB + Button */
     .composer-wrap {
       position: fixed;
       bottom: 0;
@@ -376,18 +467,18 @@
     }
     .composer {
       position: relative;
-      border: 1px solid #2b384e;
-      background: #151c29;
-      border-radius: 32px;
+      border: 1px solid #2e3d56;
+      background: #131b29;
+      border-radius: 30px;
       padding: 8px 10px;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.8);
     }
 
     .plus-menu {
       position: absolute;
-      bottom: calc(100% + 12px);
+      bottom: calc(100% + 14px);
       left: 0;
-      width: 270px;
+      width: 272px;
       background: #161f30;
       border: 1px solid #334460;
       border-radius: 20px;
@@ -488,26 +579,59 @@
 
     .input-row {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
     }
+
+    @keyframes rgbGlow {
+      0% {
+        border-color: #ff2a5f;
+        box-shadow: 0 0 13px rgba(255, 42, 95, 0.8), inset 0 0 8px rgba(255, 42, 95, 0.35);
+      }
+      25% {
+        border-color: #ffbe0b;
+        box-shadow: 0 0 15px rgba(255, 190, 11, 0.8), inset 0 0 8px rgba(255, 190, 11, 0.35);
+      }
+      50% {
+        border-color: #00f5a0;
+        box-shadow: 0 0 15px rgba(0, 245, 160, 0.8), inset 0 0 8px rgba(0, 245, 160, 0.35);
+      }
+      75% {
+        border-color: #00d9f5;
+        box-shadow: 0 0 15px rgba(0, 217, 245, 0.85), inset 0 0 8px rgba(0, 217, 245, 0.35);
+      }
+      100% {
+        border-color: #b517ff;
+        box-shadow: 0 0 13px rgba(181, 23, 255, 0.8), inset 0 0 8px rgba(181, 23, 255, 0.35);
+      }
+    }
+
+    @keyframes rgbText {
+      0% { color: #ff4d79; text-shadow: 0 0 8px rgba(255, 77, 121, 0.85); }
+      25% { color: #ffd13b; text-shadow: 0 0 8px rgba(255, 209, 59, 0.85); }
+      50% { color: #2effb0; text-shadow: 0 0 8px rgba(46, 255, 176, 0.85); }
+      75% { color: #38e8ff; text-shadow: 0 0 8px rgba(56, 232, 255, 0.9); }
+      100% { color: #d46bff; text-shadow: 0 0 8px rgba(212, 107, 255, 0.85); }
+    }
+
     .plus-btn {
-      width: 42px;
-      height: 42px;
-      border: 0;
+      width: 52px;
+      height: 52px;
+      border: 3px solid #00d9f5;
       border-radius: 50%;
-      background: transparent;
-      color: #dce6f7;
-      font-size: 28px;
+      background: radial-gradient(circle at 30% 30%, #1d2942, #0d1322);
+      font-size: 32px;
+      font-weight: 900;
       line-height: 1;
       display: grid;
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: transform 0.2s ease, background 0.15s ease;
+      animation: rgbGlow 3.2s linear infinite, rgbText 3.2s linear infinite;
+      transition: transform 0.22s ease;
     }
-    .plus-btn:hover { background: #222c3f; }
-    .plus-btn.rotated { transform: rotate(45deg); }
+    .plus-btn:active { transform: scale(0.94); }
+    .plus-btn.rotated { transform: rotate(45deg) scale(1.04); }
 
     .input-row textarea {
       flex: 1;
@@ -648,17 +772,57 @@
       </div>
     </header>
 
-    <!-- Chat History Drawer -->
+    <!-- Professional History Drawer -->
     <div id="historyBackdrop" class="history-backdrop">
       <aside class="history-panel" onclick="event.stopPropagation()">
-        <div class="history-top">
-          <h2>Chat History</h2>
-          <div style="display:flex;gap:6px;">
-            <button id="newChatDrawerBtn" class="new-chat-btn" type="button">+ New</button>
-            <button id="closeHistoryBtn" class="close-hist-btn" type="button">✕</button>
-          </div>
+        <div class="drawer-head">
+          <h2 class="drawer-title">RAM GPT</h2>
+          <button id="closeHistoryBtn" class="drawer-close" type="button">✕</button>
         </div>
+
+        <button id="newChatDrawerBtn" class="drawer-nav-btn" type="button">
+          <span class="drawer-nav-icon">✎</span>
+          <span>New chat</span>
+        </button>
+
+        <button id="toggleSearchBtn" class="drawer-nav-btn" type="button">
+          <span class="drawer-nav-icon">🔍</span>
+          <span>Search chats</span>
+        </button>
+        <div id="searchBoxWrap" class="search-box-wrap">
+          <input id="historySearchInput" class="search-input" type="text" placeholder="Search saved chats..." />
+        </div>
+
+        <button id="drawerImagesBtn" class="drawer-nav-btn" type="button">
+          <span class="drawer-nav-icon">🖼️</span>
+          <span>Images</span>
+        </button>
+
+        <button id="drawerVideosBtn" class="drawer-nav-btn" type="button">
+          <span class="drawer-nav-icon">🎬</span>
+          <span>Videos</span>
+        </button>
+
+        <button id="drawerLibraryBtn" class="drawer-nav-btn" type="button">
+          <span class="drawer-nav-icon">📚</span>
+          <span>Library</span>
+        </button>
+
+        <div class="drawer-section-label">Notebooks</div>
+        <button id="newNotebookBtn" class="drawer-nav-btn" type="button">
+          <span class="drawer-nav-icon">＋</span>
+          <span>New notebook</span>
+        </button>
+
         <div id="historyList" class="history-list"></div>
+
+        <div class="drawer-footer">
+          <div class="user-badge">
+            <div class="user-avatar">R</div>
+            <div class="user-name">Ram Roy</div>
+          </div>
+          <button id="upgradeBtn" class="upgrade-pill" type="button">Pro</button>
+        </div>
       </aside>
     </div>
 
@@ -760,6 +924,7 @@
   const anyFileInput = $("#anyFileInput");
   const historyBackdrop = $("#historyBackdrop");
   const historyListEl = $("#historyList");
+  const historySearchInput = $("#historySearchInput");
 
   const camModal = $("#camModal");
   const camVideo = $("#camVideo");
@@ -792,7 +957,7 @@
 
   function saveSessionsToStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 30)));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 50)));
     } catch (_) {}
   }
 
@@ -801,7 +966,7 @@
     if (!found) {
       found = {
         id: activeSessionId,
-        title: "New Chat",
+        title: "New chat",
         updatedAt: Date.now(),
         messages: []
       };
@@ -818,8 +983,8 @@
       raw: rawText,
       time: Date.now()
     });
-    if (role === "user" && (sess.title === "New Chat" || !sess.title)) {
-      const cleanTitle = String(rawText || selectedFile?.name || "Chat").trim().slice(0, 36);
+    if (role === "user" && (sess.title === "New chat" || !sess.title)) {
+      const cleanTitle = String(rawText || selectedFile?.name || "Chat").trim().slice(0, 40);
       sess.title = cleanTitle || "Chat";
     }
     sess.updatedAt = Date.now();
@@ -841,29 +1006,60 @@
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
   }
 
-  function renderHistoryList() {
+  function getDayBucket(ts) {
+    const d = new Date(ts || Date.now());
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startYesterday = startToday - 86400000;
+    const itemTime = d.getTime();
+    if (itemTime >= startToday) return "Today";
+    if (itemTime >= startYesterday) return "Yesterday";
+    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+  }
+
+  function formatShortSub(ts, msgCount) {
+    const timePart = new Date(ts || Date.now()).toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+    return `${timePart} • ${msgCount} msgs`;
+  }
+
+  function renderHistoryList(filterQuery = "") {
     historyListEl.innerHTML = "";
-    const withMsgs = sessions.filter(s => Array.isArray(s.messages) && s.messages.length > 0);
+    const q = String(filterQuery || "").trim().toLowerCase();
+    const withMsgs = sessions.filter(s => {
+      if (!Array.isArray(s.messages) || s.messages.length === 0) return false;
+      if (!q) return true;
+      const inTitle = String(s.title || "").toLowerCase().includes(q);
+      const inMsgs = s.messages.some(m => String(m.raw || "").toLowerCase().includes(q));
+      return inTitle || inMsgs;
+    });
+
     if (withMsgs.length === 0) {
-      historyListEl.innerHTML = `<div class="history-empty">Abhi tak koi saved chat nahi hai.</div>`;
+      historyListEl.innerHTML = `<div class="history-empty">No saved chats found.</div>`;
       return;
     }
 
+    let currentBucket = "";
     for (const s of withMsgs) {
+      const bucket = getDayBucket(s.updatedAt);
+      if (bucket !== currentBucket) {
+        currentBucket = bucket;
+        const groupHdr = document.createElement("div");
+        groupHdr.className = "history-group-title";
+        groupHdr.textContent = bucket;
+        historyListEl.appendChild(groupHdr);
+      }
+
       const item = document.createElement("div");
       item.className = "history-item" + (s.id === activeSessionId ? " active" : "");
-      const dateStr = new Date(s.updatedAt || Date.now()).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
       item.innerHTML = `
         <div class="history-meta">
           <div class="history-title">${escapeHTML(s.title || "Chat")}</div>
-          <div class="history-sub">${dateStr} • ${s.messages.length} msgs</div>
+          <div class="history-sub">${escapeHTML(formatShortSub(s.updatedAt, s.messages.length))}</div>
         </div>
-        <button class="del-hist-btn" type="button" data-del="${escapeHTML(s.id)}">Delete</button>
+        <button class="del-hist-btn" type="button" title="Delete">✕</button>
       `;
 
       item.addEventListener("click", () => {
@@ -872,15 +1068,14 @@
         closeHistoryDrawer();
       });
 
-      const delBtn = item.querySelector(".del-hist-btn");
-      delBtn.addEventListener("click", ev => {
+      item.querySelector(".del-hist-btn").addEventListener("click", ev => {
         ev.stopPropagation();
         sessions = sessions.filter(x => x.id !== s.id);
         saveSessionsToStorage();
         if (activeSessionId === s.id) {
           startFreshSession(false);
         }
-        renderHistoryList();
+        renderHistoryList(historySearchInput.value);
       });
 
       historyListEl.appendChild(item);
@@ -897,7 +1092,7 @@
   }
 
   function openHistoryDrawer() {
-    renderHistoryList();
+    renderHistoryList(historySearchInput.value);
     historyBackdrop.classList.add("open");
   }
 
@@ -910,6 +1105,42 @@
   $("#newChatDrawerBtn").addEventListener("click", () => startFreshSession(true));
   $("#quickNewChatBtn").addEventListener("click", () => startFreshSession(false));
   historyBackdrop.addEventListener("click", closeHistoryDrawer);
+
+  $("#toggleSearchBtn").addEventListener("click", () => {
+    const wrap = $("#searchBoxWrap");
+    wrap.classList.toggle("open");
+    if (wrap.classList.contains("open")) {
+      historySearchInput.focus();
+    } else {
+      historySearchInput.value = "";
+      renderHistoryList("");
+    }
+  });
+  historySearchInput.addEventListener("input", () => renderHistoryList(historySearchInput.value));
+
+  $("#drawerImagesBtn").addEventListener("click", () => {
+    closeHistoryDrawer();
+    switchMode("photo-to-video", true);
+    galleryInput.click();
+  });
+  $("#drawerVideosBtn").addEventListener("click", () => {
+    closeHistoryDrawer();
+    switchMode("video-edit", true);
+    anyFileInput.click();
+  });
+  $("#drawerLibraryBtn").addEventListener("click", () => {
+    closeHistoryDrawer();
+    switchMode("pdf-edit", true);
+    anyFileInput.click();
+  });
+  $("#newNotebookBtn").addEventListener("click", () => {
+    startFreshSession(true);
+    switchMode("chat", true);
+  });
+  $("#upgradeBtn").addEventListener("click", () => {
+    closeHistoryDrawer();
+    switchMode("chat", true);
+  });
 
   function setHealthStatus(isOk, title) {
     healthDot.className = "dot " + (isOk ? "ok" : "bad");
@@ -957,19 +1188,14 @@
 
     if (newMode === "chat") {
       topModeLabel.textContent = "• Chat";
-      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "video-edit") {
       topModeLabel.textContent = "• Video editing";
-      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "video-to-audio") {
       topModeLabel.textContent = "• Video to audio";
-      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "photo-to-video") {
       topModeLabel.textContent = "• Photo to video";
-      promptEl.placeholder = "Ask RAM GPT...";
     } else if (newMode === "pdf-edit") {
       topModeLabel.textContent = "• PDF editing";
-      promptEl.placeholder = "Ask RAM GPT...";
     }
     if (shouldCloseMenu) closeMenu();
   }
@@ -1116,7 +1342,6 @@
   }
   $("#removeAttachment").addEventListener("click", clearAttachment);
 
-  // Mic voice-to-text
   $("#micBtn").addEventListener("click", () => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) return;
@@ -1151,7 +1376,6 @@
     recognition.start();
   });
 
-  // Live / Voice playback button
   $("#liveBtn").addEventListener("click", () => {
     const lastAssistant = [...getActiveSession().messages].reverse().find(m => m.role === "assistant" && m.raw);
     const textToSpeak = lastAssistant?.raw || "RAM GPT ready hai.";
@@ -1241,7 +1465,6 @@
     });
   }
 
-  // Only render text when user explicitly provides prompt text
   async function buildFramePreview(promptText, fileObj, dataUrl) {
     const sourceImg = (fileObj && fileObj.type && fileObj.type.startsWith("image/") && dataUrl)
       ? await loadImageElement(dataUrl)
