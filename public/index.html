@@ -2208,44 +2208,73 @@ startxref
 
   function detectCodeExtension(langHint, bodyText) {
     const l = String(langHint || "").toLowerCase();
-    if (l.includes("html") || /<!doctype html|<html[\s>]/i.test(bodyText)) return ".html";
-    if (l.includes("css")) return ".css";
-    if (l.includes("json")) return ".json";
-    if (l.includes("py") || l.includes("python")) return ".py";
-    if (l.includes("cpp") || l.includes("c++")) return ".cpp";
-    if (l.includes("php")) return ".php";
-    if (l.includes("js") || l.includes("javascript") || l.includes("cjs") || l.includes("mjs")) return ".js";
+    const b = String(bodyText || "");
+    if (l.includes("html") || /<!doctype html|<html[\s>]|<body[\s>]|<div[\s>]/i.test(b)) return ".html";
+    if (l.includes("css") || (/\{[\s\S]*?:[\s\S]*?;[\s\S]*?\}/i.test(b) && !/function\s*\(|const\s+|let\s+/.test(b))) return ".css";
+    if (l.includes("json") || (/^\s*[\{\[]/.test(b) && !/function\s*\(|const\s+|let\s+/.test(b))) return ".json";
+    if (l.includes("py") || l.includes("python") || /\bdef\s+\w+\s*\(/.test(b)) return ".py";
+    if (l.includes("php") || /<\?php/i.test(b)) return ".php";
+    if (l.includes("cpp") || l.includes("c++") || /#include\s*</.test(b)) return ".cpp";
+    if (l.includes("js") || l.includes("javascript") || l.includes("cjs") || l.includes("mjs") || /\b(function|const|let|var|require|export)\b/.test(b)) return ".js";
     return ".txt";
   }
 
-  function extractCodeFromSessionMessages(sessionObj) {
+  function isRealCodeText(str) {
+    const s = String(str || "").trim();
+    if (!s || /^ZIP created:/i.test(s)) return false;
+    if (/cat\s*>\s*\S+\.b64/i.test(s)) return false;
+    return /<!doctype html|<html[\s>]|<head[\s>]|<body[\s>]|<script[\s>]|<style[\s>]|<div[\s>]|function\s*\w*\s*\(|=>|\b(const|let|var|import|export|require|class|def|SELECT|INSERT|CREATE TABLE)\b|#include\s*<|<\?php/i.test(s);
+  }
+
+  function extractMatchingCode(sessionObj, promptText) {
     const msgs = Array.isArray(sessionObj?.messages) ? sessionObj.messages : [];
+    const wantedTypeMatch = String(promptText || "").match(/\b(html|css|js|javascript|json|python|py|php|cpp|c\+\+|sql)\b/i);
+    const wantedType = wantedTypeMatch ? wantedTypeMatch[1].toLowerCase() : "";
+
+    const candidates = [];
+
     for (let i = msgs.length - 1; i >= 0; i--) {
       const m = msgs[i];
       if (!m || typeof m.raw !== "string") continue;
       const raw = m.raw.trim();
       if (!raw || /^ZIP created:/i.test(raw)) continue;
 
-      const fenceMatch = raw.match(/```([a-zA-Z0-9_+#.-]*)\n([\s\S]*?)```/);
-      if (fenceMatch && fenceMatch[2] && fenceMatch[2].trim()) {
-        const code = fenceMatch[2].trim();
-        return {
-          code,
-          ext: detectCodeExtension(fenceMatch[1], code)
-        };
+      const fenceRegex = /```([a-zA-Z0-9_+#.-]*)\n([\s\S]*?)```/g;
+      let match;
+      while ((match = fenceRegex.exec(raw)) !== null) {
+        const codeBody = (match[2] || "").trim();
+        if (isRealCodeText(codeBody)) {
+          candidates.push({
+            role: m.role,
+            lang: (match[1] || "").toLowerCase(),
+            code: codeBody,
+            ext: detectCodeExtension(match[1], codeBody)
+          });
+        }
       }
 
-      const looksLikeCode =
-        /<!doctype html|<html[\s>]|<head[\s>]|<body[\s>]|<script[\s>]|<style[\s>]|function\s+\w+\s*\(|const\s+\w+\s*=|let\s+\w+\s*=|var\s+\w+\s*=|require\s*\(|import\s+.*from|class\s+\w+|#include\s*</i.test(raw);
-
-      if (looksLikeCode) {
-        return {
+      if (isRealCodeText(raw)) {
+        candidates.push({
+          role: m.role,
+          lang: "",
           code: raw,
           ext: detectCodeExtension("", raw)
-        };
+        });
       }
     }
-    return null;
+
+    if (wantedType) {
+      const normWanted = wantedType
+        .replace("javascript", "js")
+        .replace("python", "py")
+        .replace("c++", "cpp");
+      const typeMatch = candidates.find(c =>
+        c.lang.includes(wantedType) || c.ext.replace(".", "") === normWanted
+      );
+      if (typeMatch) return typeMatch;
+    }
+
+    return candidates[0] || null;
   }
 
   async function createZipFromInput(promptText, fileObj, sessionObj) {
@@ -2260,20 +2289,15 @@ startxref
       return { url, zipName, innerName };
     }
 
-    const baseName = sanitizeZipBaseName(promptText);
-    const extracted = extractCodeFromSessionMessages(sessionObj);
-
-    if (extracted && extracted.code) {
-      const zipName = `${baseName}.zip`;
-      const innerName = `${baseName}${extracted.ext}`;
-      const url = buildSingleFileZipBlob(innerName, extracted.code);
-      return { url, zipName, innerName };
+    const found = extractMatchingCode(sessionObj, promptText);
+    if (!found || !found.code) {
+      return { errorText: "Chat mein koi code nahi mila. Pehle code bhejein ya paste karein, phir ZIP banane ko kahein." };
     }
 
-    const fallbackContent = String(promptText || "").trim() || "// RAM GPT Code File\nconsole.log('RAM GPT ready');";
+    const baseName = sanitizeZipBaseName(promptText);
     const zipName = `${baseName}.zip`;
-    const innerName = `${baseName}.txt`;
-    const url = buildSingleFileZipBlob(innerName, fallbackContent);
+    const innerName = `${baseName}${found.ext}`;
+    const url = buildSingleFileZipBlob(innerName, found.code);
     return { url, zipName, innerName };
   }
 
@@ -2388,7 +2412,12 @@ startxref
 
       const wantsZip = currentMode === "zip-create" || /\b(zip|zib)\b/i.test(text);
       if (wantsZip) {
-        const { url, zipName, innerName } = await createZipFromInput(text, currentFile, sess);
+        const result = await createZipFromInput(text, currentFile, sess);
+        if (result.errorText) {
+          addMessage("assistant", `<p>${escapeHTML(result.errorText)}</p>`, result.errorText, true);
+          return;
+        }
+        const { url, zipName, innerName } = result;
         const outHtml = `
           <div class="media-card">
             <p><code>${escapeHTML(zipName)}</code> (${escapeHTML(innerName)})</p>
@@ -2405,8 +2434,8 @@ startxref
       let res;
       if (currentFile && currentFile.type && currentFile.type.startsWith("image/")) {
         const screenshotPrompt = text
-          ? `${text}\n\nIs screenshot/photo ko dhyan se dekhein, problem/error samjhein aur exact fix batayein.`
-          : "Is screenshot/photo mein jo bhi problem, error ya text dikh raha hai usko samjhein aur seedha fix batayein.";
+          ? `${text}\n\nIs screenshot/photo mein jo bhi problem, error ya text dikh raha hai usko samajh kar direct fix batayein.`
+          : "Is screenshot/photo mein jo bhi problem, error ya text dikh raha hai usko samajh kar direct fix batayein.";
         const fd = new FormData();
         fd.append("prompt", screenshotPrompt);
         fd.append("image", currentFile);
