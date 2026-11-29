@@ -1060,8 +1060,7 @@
   let cachedVoices = [];
 
   // ========================================
-  // RAM GPT - FIXED VOICE PLAYBACK SYSTEM
-  // SHORT TEXT + LONG TEXT + PAUSE + RESUME
+  // RAM GPT - VERIFIED VOICE PLAYBACK SYSTEM
   // ========================================
   let ttsQueue = [];
   let ttsChunkIndex = 0;
@@ -1561,7 +1560,7 @@
 
   function detectSpeechLang(text) {
     if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
-    if (/\b(kya|hai|hain|main|tum|mera|meri|kar|karo|karna|nahi|haan|bhai|achha|theek|samajh|batao|dekho|sunao)\b/i.test(text)) {
+    if (/\b(kya|hai|hain|main|tum|mera|meri|kar|karo|karna|nahi|haan|bhai|achha|theek|samajh|batao|dekho|sunao|namaste)\b/i.test(text)) {
       return "hi-IN";
     }
     return "en-IN";
@@ -1649,16 +1648,17 @@
   function resumeSpeechPlayback() {
     if (!("speechSynthesis" in window)) return false;
     if (!ttsQueue.length) return false;
-    startPlaybackFromChunk(ttsChunkIndex, ttsCurrentButton);
+    startPlaybackFromChunk(ttsChunkIndex, ttsCurrentButton, ttsResumePosition);
     return true;
   }
 
-  function startPlaybackFromChunk(startIndex, btnEl) {
+  function startPlaybackFromChunk(startIndex, btnEl, startCharOffset = 0) {
     if (!("speechSynthesis" in window)) return;
     if (!ttsQueue.length) return;
 
     ttsChunkIndex = Math.max(0, Math.min(startIndex, ttsQueue.length - 1));
     ttsCurrentButton = btnEl || ttsCurrentButton;
+    const initialCharOffset = Math.max(0, Number(startCharOffset) || 0);
 
     const token = ++ttsPlaybackToken;
     try {
@@ -1669,13 +1669,18 @@
     ttsPaused = false;
     setVoicePopupState(true, false);
 
+    $("#liveBtn")?.classList.remove("active-wave");
+    document.querySelectorAll(".speak-btn").forEach(btn => {
+      btn.classList.remove("speaking");
+    });
+
     if (ttsCurrentButton) {
       ttsCurrentButton.classList.add("speaking");
     } else {
       $("#liveBtn")?.classList.add("active-wave");
     }
 
-    function playNext(index) {
+    function playNext(index, charOffset = 0) {
       if (token !== ttsPlaybackToken) return;
       if (index >= ttsQueue.length) {
         ttsPlaying = false;
@@ -1688,15 +1693,27 @@
       }
 
       ttsChunkIndex = index;
-      const segment = ttsQueue[index];
-      if (!segment || !segment.trim()) {
-        playNext(index + 1);
+      const baseChunk = String(ttsQueue[index] || "").trim();
+      if (!baseChunk) {
+        playNext(index + 1, 0);
         return;
       }
 
-      const lang = detectSpeechLang(segment);
+      let activeText = baseChunk;
+      if (charOffset > 0 && charOffset < baseChunk.length) {
+        const sliced = baseChunk.slice(charOffset).trim();
+        if (sliced) {
+          activeText = sliced;
+        }
+      }
+
+      if (activeText.length <= 16 && !/[.!?।]$/.test(activeText)) {
+        activeText = activeText + ".";
+      }
+
+      const lang = detectSpeechLang(activeText);
       const voice = pickVoiceForLang(lang);
-      const utter = new SpeechSynthesisUtterance(segment);
+      const utter = new SpeechSynthesisUtterance(activeText);
       ttsCurrentUtterance = utter;
       utter.lang = lang;
       if (voice) utter.voice = voice;
@@ -1705,19 +1722,22 @@
       utter.volume = 1.0;
 
       let completed = false;
+      let watchdog = null;
+
       const advance = () => {
         if (completed || token !== ttsPlaybackToken) return;
         completed = true;
-        clearTimeout(watchdog);
+        if (watchdog) clearTimeout(watchdog);
         ttsResumePosition = 0;
-        playNext(index + 1);
+        playNext(index + 1, 0);
       };
 
-      const watchdog = setTimeout(() => {
+      const minWaitMs = activeText.length <= 25 ? 4500 : 2800;
+      watchdog = setTimeout(() => {
         if (!completed && token === ttsPlaybackToken && !window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
           advance();
         }
-      }, Math.max(2400, segment.length * 135));
+      }, Math.max(minWaitMs, activeText.length * 150));
 
       utter.onboundary = function(event) {
         if (token !== ttsPlaybackToken) return;
@@ -1732,7 +1752,7 @@
 
       utter.onerror = function(event) {
         if (event && (event.error === "canceled" || event.error === "interrupted")) {
-          clearTimeout(watchdog);
+          if (watchdog) clearTimeout(watchdog);
           return;
         }
         advance();
@@ -1740,20 +1760,15 @@
 
       try {
         window.speechSynthesis.resume();
-      } catch (_) {}
-      setTimeout(() => {
-        if (token === ttsPlaybackToken) {
-          try {
-            window.speechSynthesis.speak(utter);
-          } catch (_) {
-            ttsPlaying = false;
-            resetVisualSpeakState();
-          }
-        }
-      }, 30);
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        if (watchdog) clearTimeout(watchdog);
+        ttsPlaying = false;
+        resetVisualSpeakState();
+      }
     }
 
-    playNext(ttsChunkIndex);
+    playNext(ttsChunkIndex, initialCharOffset);
   }
 
   function speakMessageText(text, btnEl) {
@@ -1770,7 +1785,7 @@
 
     if (ttsCurrentText === clean && ttsQueue.length > 0 && ttsChunkIndex < ttsQueue.length) {
       ttsCurrentButton = btnEl || ttsCurrentButton;
-      startPlaybackFromChunk(ttsChunkIndex, btnEl);
+      startPlaybackFromChunk(ttsChunkIndex, btnEl, ttsResumePosition);
       return;
     }
 
@@ -1780,7 +1795,7 @@
     ttsChunkIndex = 0;
     ttsResumePosition = 0;
     ttsCurrentButton = btnEl || null;
-    startPlaybackFromChunk(0, btnEl);
+    startPlaybackFromChunk(0, btnEl, 0);
   }
 
   // ========================================
