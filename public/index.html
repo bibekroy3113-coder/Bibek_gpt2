@@ -1116,7 +1116,7 @@
     sess.messages.push({
       role,
       html,
-      raw: rawText,
+      raw: typeof rawText === "string" ? rawText : String(rawText || ""),
       time: Date.now()
     });
     if (role === "user" && (sess.title === "New chat" || !sess.title)) {
@@ -1137,7 +1137,7 @@
     }
     $("#welcome")?.classList.add("hidden");
     for (const m of sess.messages) {
-      appendMessageDom(m.role, m.html, m.raw || "");
+      appendMessageDom(m.role, m.html, typeof m.raw === "string" ? m.raw : "");
     }
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
   }
@@ -1864,7 +1864,7 @@
     const lastBtn = [...document.querySelectorAll(".speak-btn")].pop() || null;
     const lastAssistant = [...getActiveSession().messages]
       .reverse()
-      .find(m => m.role === "assistant" && m.raw);
+      .find(m => m.role === "assistant" && typeof m.raw === "string" && m.raw.trim());
 
     const textToSpeak = lastAssistant?.raw || "RAM GPT ready hai.";
     speakMessageText(cleanTextForSpeech(textToSpeak, null), lastBtn);
@@ -1924,15 +1924,16 @@
       <div class="bubble"><div class="content">${html}</div>${actionsHtml}</div>
     `;
     messagesEl.appendChild(row);
-    row.dataset.raw = raw;
+    row.dataset.raw = typeof raw === "string" ? raw : String(raw || "");
     window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     return row.querySelector(".content");
   }
 
   function addMessage(role, html, raw = "", save = true) {
-    const contentEl = appendMessageDom(role, html, raw);
+    const cleanRaw = typeof raw === "string" ? raw : String(raw || "");
+    const contentEl = appendMessageDom(role, html, cleanRaw);
     if (save) {
-      saveMessageToActiveSession(role, html, raw);
+      saveMessageToActiveSession(role, html, cleanRaw);
     }
     return contentEl;
   }
@@ -2198,19 +2199,56 @@ startxref
 
   function sanitizeZipBaseName(raw) {
     const cleaned = String(raw || "")
-      .replace(/\b(zip|zib|file|banao|bana|create|make|generate|karo|kar)\b/gi, " ")
+      .replace(/\b(mera|jo|code|hai|zip|zib|file|banao|bana|banakar|do|de|create|make|generate|karo|kar)\b/gi, " ")
       .replace(/[^a-zA-Z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 32);
-    return cleaned || "ram-gpt-bundle";
+    return cleaned || "ram-gpt-code";
   }
 
-  async function createZipFromInput(promptText, fileObj) {
+  function extractCodeFromSessionMessages(sessionObj) {
+    const msgs = Array.isArray(sessionObj?.messages) ? sessionObj.messages : [];
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      const m = msgs[i];
+      if (!m || typeof m.raw !== "string") continue;
+      if (/^ZIP created:/i.test(m.raw.trim())) continue;
+
+      // Markdown code block ```lang ... ```
+      const fenceMatch = m.raw.match(/```([a-zA-Z0-9_+#.-]*)\n([\s\S]*?)```/);
+      if (fenceMatch && fenceMatch[2] && fenceMatch[2].trim()) {
+        const lang = (fenceMatch[1] || "").toLowerCase();
+        let ext = ".txt";
+        if (lang.includes("html")) ext = ".html";
+        else if (lang.includes("css")) ext = ".css";
+        else if (lang.includes("js") || lang.includes("cjs") || lang.includes("mjs")) ext = ".js";
+        else if (lang.includes("py")) ext = ".py";
+        else if (lang.includes("cpp") || lang.includes("c++")) ext = ".cpp";
+        else if (lang.includes("json")) ext = ".json";
+        else if (lang.includes("php")) ext = ".php";
+        return {
+          code: fenceMatch[2].trim(),
+          ext
+        };
+      }
+
+      // Raw HTML/JS/CSS/code pasted directly by user
+      if (m.role === "user" && (m.raw.includes("<!DOCTYPE") || m.raw.includes("<html") || m.raw.includes("function ") || m.raw.includes("const ") || m.raw.includes("app.post("))) {
+        const ext = (m.raw.includes("<!DOCTYPE") || m.raw.includes("<html")) ? ".html" : ".txt";
+        return {
+          code: m.raw.trim(),
+          ext
+        };
+      }
+    }
+    return null;
+  }
+
+  async function createZipFromInput(promptText, fileObj, sessionObj) {
     if (fileObj) {
       const ab = await fileObj.arrayBuffer();
       const innerName = fileObj.name || "attached-file";
       const customBase = sanitizeZipBaseName(promptText);
-      const zipName = (promptText && customBase !== "ram-gpt-bundle"
+      const zipName = (promptText && customBase !== "ram-gpt-code"
         ? customBase
         : innerName.replace(/\.[^.]+$/, "")) + ".zip";
       const url = buildSingleFileZipBlob(innerName, new Uint8Array(ab));
@@ -2218,10 +2256,19 @@ startxref
     }
 
     const baseName = sanitizeZipBaseName(promptText);
+    const extracted = extractCodeFromSessionMessages(sessionObj);
+
+    if (extracted && extracted.code) {
+      const zipName = `${baseName}.zip`;
+      const innerName = `${baseName}${extracted.ext}`;
+      const url = buildSingleFileZipBlob(innerName, extracted.code);
+      return { url, zipName, innerName };
+    }
+
+    const fallbackContent = String(promptText || "").trim() || "// RAM GPT Code File\nconsole.log('RAM GPT ready');";
     const zipName = `${baseName}.zip`;
     const innerName = `${baseName}.txt`;
-    const content = String(promptText || "RAM GPT ZIP archive").trim();
-    const url = buildSingleFileZipBlob(innerName, content);
+    const url = buildSingleFileZipBlob(innerName, fallbackContent);
     return { url, zipName, innerName };
   }
 
@@ -2255,15 +2302,20 @@ startxref
     const currentDataUrl = selectedDataUrl;
     const currentMode = MODE_ORDER.includes(mode) ? mode : "chat";
     const sess = getActiveSession();
+
     const recentHistory = sess.messages
-      .filter(m => m.raw)
+      .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.raw === "string" && m.raw.trim().length > 0)
       .slice(-10)
-      .map(m => ({ role: m.role, content: m.raw }));
+      .map(m => ({
+        role: m.role,
+        content: String(m.raw).trim()
+      }));
 
     promptEl.value = "";
     promptEl.style.height = "auto";
     clearAttachment();
 
+    const rawUserRecord = text || currentFile?.name || "File";
     const userHtml = `
       ${text ? `<p>${escapeHTML(text)}</p>` : ""}
       ${currentFile ? `<p><code>${escapeHTML(currentFile.name)}</code></p>` : ""}
@@ -2271,7 +2323,7 @@ startxref
         ? `<div class="media-card"><img src="${currentDataUrl}" alt="Uploaded" /></div>`
         : ""}
     `;
-    addMessage("user", userHtml, text || currentFile?.name || "File", true);
+    addMessage("user", userHtml, rawUserRecord, true);
 
     setBusy(true);
     aborter = new AbortController();
@@ -2331,7 +2383,7 @@ startxref
 
       const wantsZip = currentMode === "zip-create" || /\b(zip|zib)\b/i.test(text);
       if (wantsZip) {
-        const { url, zipName, innerName } = await createZipFromInput(text, currentFile);
+        const { url, zipName, innerName } = await createZipFromInput(text, currentFile, sess);
         const outHtml = `
           <div class="media-card">
             <p><code>${escapeHTML(zipName)}</code> (${escapeHTML(innerName)})</p>
@@ -2347,8 +2399,11 @@ startxref
 
       let res;
       if (currentFile && currentFile.type && currentFile.type.startsWith("image/")) {
+        const screenshotPrompt = text
+          ? `${text}\n\nIs screenshot/photo ko dhyan se dekhein, problem/error samjhein aur exact fix batayein.`
+          : "Is screenshot/photo mein jo bhi problem, error ya text dikh raha hai usko samjhein aur seedha fix batayein.";
         const fd = new FormData();
-        fd.append("prompt", text || "Is photo ke baare mein batayein.");
+        fd.append("prompt", screenshotPrompt);
         fd.append("image", currentFile);
         fd.append("messages", JSON.stringify(recentHistory));
         res = await fetch("/api/chat", {
