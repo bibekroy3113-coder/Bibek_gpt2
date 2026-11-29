@@ -11,8 +11,19 @@ const upload = multer({
 const PORT = process.env.PORT || 3000;
 const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
 
-const TEXT_MODEL = process.env.GROQ_TEXT_MODEL || "llama-3.3-70b-versatile";
-const VISION_MODEL = process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
+const TEXT_MODELS = [
+  process.env.GROQ_TEXT_MODEL,
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+  "gemma2-9b-it",
+  "qwen/qwen3-32b"
+].filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
+
+const VISION_MODELS = [
+  process.env.GROQ_VISION_MODEL,
+  "meta-llama/llama-4-scout-17b-16e-instruct",
+  "meta-llama/llama-4-maverick-17b-128e-instruct"
+].filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
 
 const RAM_GPT_A_TO_Z_SYSTEM_PROMPT = `
 You are RAM GPT, an ultra-sharp, fast, human-like AI software engineer, problem solver, game & Android developer, and defensive cybersecurity specialist.
@@ -32,8 +43,8 @@ app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
     hasGroqKey: Boolean(GROQ_API_KEY),
-    textModel: TEXT_MODEL,
-    visionModel: VISION_MODEL
+    textModels: TEXT_MODELS,
+    visionModels: VISION_MODELS
   });
 });
 
@@ -90,6 +101,49 @@ function buildGroqMessages({ prompt, history, imageFile }) {
   return msgs;
 }
 
+async function requestGroqWithFallback(models, groqMessages) {
+  let lastError = "No model available";
+  let lastStatus = 500;
+
+  for (const modelName of models) {
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: modelName,
+        messages: groqMessages,
+        temperature: 0.35,
+        stream: true
+      })
+    });
+
+    if (upstream.ok && upstream.body) {
+      return { upstream, modelUsed: modelName };
+    }
+
+    lastStatus = upstream.status;
+    lastError = await upstream.text().catch(() => "Upstream error");
+
+    const lowerErr = lastError.toLowerCase();
+    const shouldTryNext =
+      upstream.status === 404 ||
+      upstream.status === 400 ||
+      lowerErr.includes("model_not_found") ||
+      lowerErr.includes("does not exist") ||
+      lowerErr.includes("decommissioned") ||
+      lowerErr.includes("do not have access");
+
+    if (!shouldTryNext) {
+      break;
+    }
+  }
+
+  return { error: lastError, status: lastStatus };
+}
+
 app.post("/api/chat", upload.single("image"), async (req, res) => {
   try {
     if (!GROQ_API_KEY) {
@@ -104,33 +158,19 @@ app.post("/api/chat", upload.single("image"), async (req, res) => {
       return res.status(400).json({ error: "Please enter a prompt or upload an image." });
     }
 
-    const modelToUse = imageFile ? VISION_MODEL : TEXT_MODEL;
+    const candidateModels = imageFile ? VISION_MODELS : TEXT_MODELS;
     const groqMessages = buildGroqMessages({ prompt, history, imageFile });
+    const result = await requestGroqWithFallback(candidateModels, groqMessages);
 
-    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${GROQ_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: modelToUse,
-        messages: groqMessages,
-        temperature: 0.35,
-        stream: true
-      })
-    });
-
-    if (!upstream.ok) {
-      const errText = await upstream.text().catch(() => "Upstream error");
-      return res.status(upstream.status).json({ error: errText });
+    if (!result.upstream) {
+      return res.status(result.status || 500).json({ error: result.error || "Upstream error" });
     }
 
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
 
-    const reader = upstream.body.getReader();
+    const reader = result.upstream.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
 
