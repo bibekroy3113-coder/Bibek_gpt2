@@ -929,6 +929,7 @@
       <section id="welcome" class="welcome">
         <h1><span class="gradient">RAM GPT</span></h1>
         <p>Upar <strong>☰</strong> se history kholein, ya neeche <strong>+</strong> dabakar options chunein.</p>
+        <p style="font-size:12px;color:#93a2b9;margin-top:8px;">AI photo editing ke liye photo upload karke likhein: background badlo, object hatao, ya jo edit chahiye.</p>
       </section>
       <div id="messages" class="messages"></div>
     </main>
@@ -2310,6 +2311,29 @@ startxref
     } catch { return raw.slice(0, 220) || fallback; }
   }
 
+
+  function isPhotoEditRequest(text) {
+    const q = String(text || "").toLowerCase();
+    return /(edit|change|replace|remove|erase|add|put|make|create|background|face|hair|dress|shirt|clothes|kapde|kapda|chehra|चेहरा|फोटो एडिट|बैकग्राउंड|हटा|हटाओ|जोड़|जोड़ो|बदलो|बदल दो|बना दो|लगा दो|पीछे|पिछला|फेस)/i.test(q);
+  }
+
+  async function requestPhotoEdit(file, promptText) {
+    const fd = new FormData();
+    fd.append("image", file);
+    fd.append("prompt", promptText);
+    const response = await fetch("/api/image-edit", {
+      method: "POST",
+      signal: aborter.signal,
+      body: fd
+    });
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response, "Photo editing failed"));
+    }
+    const result = await response.json();
+    if (!result.image) throw new Error("Edited image was not returned.");
+    return result.image;
+  }
+
   async function sendMessage() {
     if (busy) return;
     const text = promptEl.value.trim();
@@ -2425,6 +2449,19 @@ startxref
           </div>
           <div class="tick-badge">✓ ZIP Ready</div>`;
         addMessage("assistant", outHtml, `ZIP created: ${zipName}`, true);
+        return;
+      }
+
+
+      if (currentFile && currentFile.type && currentFile.type.startsWith("image/") && isPhotoEditRequest(text)) {
+        const editedImage = await requestPhotoEdit(currentFile, text);
+        const outHtml = `
+          <div class="media-card">
+            <img src="${editedImage}" alt="AI edited photo" />
+            <a class="download" href="${editedImage}" download="ram-gpt-edited-photo.png">Download Edited Photo</a>
+          </div>
+          <div class="tick-badge">✓ AI Photo Edit Complete</div>`;
+        addMessage("assistant", outHtml, "AI photo edit: " + text, true);
         return;
       }
 
