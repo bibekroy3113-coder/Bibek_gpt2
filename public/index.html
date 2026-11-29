@@ -424,6 +424,31 @@
       border-color: #287a60;
       background: #14362c;
     }
+    .msg-actions {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .speak-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid #2e3f5c;
+      background: #141e30;
+      color: #dbe7fc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .speak-btn:hover { background: #1e2d47; }
+    .speak-btn.speaking {
+      border-color: #31d69a;
+      background: rgba(49, 214, 154, 0.16);
+      color: #6df2be;
+    }
     .tick-badge {
       display: inline-flex;
       align-items: center;
@@ -1401,6 +1426,61 @@
     } catch (_) {}
   });
 
+  function cleanTextForSpeech(rawText, containerEl) {
+    const fromDom = containerEl
+      ? Array.from(containerEl.childNodes)
+          .filter(node => !(node.nodeType === 1 && (node.matches("pre") || node.matches(".msg-actions"))))
+          .map(node => node.innerText || "")
+          .join(" ")
+      : "";
+    return String(fromDom || rawText || "")
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/[#*`_~]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function detectSpeechLang(text) {
+    if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
+    if (/\b(kya|hai|hain|main|tum|mera|meri|kar|karo|karna|nahi|haan|bhai|achha|theek|samajh|batao|dekho|sunao)\b/i.test(text)) {
+      return "hi-IN";
+    }
+    return "en-IN";
+  }
+
+  function resetAllSpeakButtons() {
+    document.querySelectorAll(".speak-btn").forEach(btn => {
+      btn.classList.remove("speaking");
+      btn.textContent = "🎙️ Sunao";
+    });
+  }
+
+  function speakMessageText(text, btnEl) {
+    if (!("speechSynthesis" in window)) return;
+    const clean = String(text || "").trim();
+    if (!clean) return;
+
+    const wasSpeakingThis = btnEl?.classList.contains("speaking");
+    window.speechSynthesis.cancel();
+    resetAllSpeakButtons();
+
+    if (wasSpeakingThis) return;
+
+    const utter = new SpeechSynthesisUtterance(clean.slice(0, 1200));
+    utter.lang = detectSpeechLang(clean);
+    utter.rate = 1.0;
+
+    if (btnEl) {
+      btnEl.classList.add("speaking");
+      btnEl.textContent = "⏹ Roko";
+    }
+
+    utter.onend = () => resetAllSpeakButtons();
+    utter.onerror = () => resetAllSpeakButtons();
+
+    window.speechSynthesis.speak(utter);
+  }
+
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, c => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -1447,9 +1527,12 @@
     $("#welcome")?.classList.add("hidden");
     const row = document.createElement("article");
     row.className = "msg " + role;
+    const actionsHtml = role === "assistant"
+      ? `<div class="msg-actions"><button class="speak-btn" type="button" title="Listen">🎙️ Sunao</button></div>`
+      : "";
     row.innerHTML = `
       <div class="avatar">${role === "user" ? "Y" : "R"}</div>
-      <div class="bubble"><div class="content">${html}</div></div>
+      <div class="bubble"><div class="content">${html}</div>${actionsHtml}</div>
     `;
     messagesEl.appendChild(row);
     row.dataset.raw = raw;
@@ -1466,6 +1549,17 @@
   }
 
   messagesEl.addEventListener("click", async e => {
+    const speakBtn = e.target.closest(".speak-btn");
+    if (speakBtn) {
+      const bubble = speakBtn.closest(".bubble");
+      const contentBox = bubble?.querySelector(".content");
+      const articleEl = speakBtn.closest(".msg");
+      const rawStored = articleEl?.dataset?.raw || "";
+      const spokenText = cleanTextForSpeech(rawStored, contentBox);
+      speakMessageText(spokenText, speakBtn);
+      return;
+    }
+
     const btn = e.target.closest(".copy-btn");
     if (!btn) return;
     const code = btn.closest("pre")?.querySelector("code")?.innerText;
@@ -1789,6 +1883,8 @@ startxref
         targetEl.innerHTML = renderMarkdown(fullText);
       }
 
+      const parentArticle = targetEl.closest(".msg");
+      if (parentArticle) parentArticle.dataset.raw = fullText;
       saveMessageToActiveSession("assistant", renderMarkdown(fullText), fullText);
     } catch (err) {
       if (err.name !== "AbortError") {
