@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <title>RAM GPT</title>
   <style>
     :root {
@@ -16,32 +16,35 @@
       --cyan: #28d7e5;
       --green: #31d69a;
       --red: #ff637d;
+      --kb-offset: 0px;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
       background: radial-gradient(ellipse at 20% 0%, #172347 0, transparent 42%), var(--bg);
       color: var(--text);
       font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      min-height: 100vh;
+      min-height: 100%;
+      overflow-x: hidden;
     }
     .app {
       max-width: 1000px;
       margin: auto;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: 0 14px;
+      padding: 0 12px;
     }
 
     header {
-      height: 62px;
+      height: 58px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       position: sticky;
       top: 0;
-      background: rgba(8, 11, 19, 0.92);
+      background: rgba(8, 11, 19, 0.94);
       backdrop-filter: blur(16px);
       z-index: 15;
       gap: 10px;
@@ -49,12 +52,12 @@
     .top-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       min-width: 0;
     }
     .icon-top-btn {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border: 0;
       border-radius: 50%;
       background: transparent;
@@ -305,14 +308,14 @@
 
     main {
       flex: 1;
-      padding: 18px 0 150px;
+      padding: 14px 0 calc(96px + var(--kb-offset));
     }
     .welcome {
       text-align: center;
-      padding: 11vh 10px 30px;
+      padding: 10vh 10px 24px;
     }
     .welcome h1 {
-      font-size: clamp(28px, 6vw, 46px);
+      font-size: clamp(28px, 6vw, 44px);
       margin: 0 0 8px;
     }
     .welcome p {
@@ -322,23 +325,24 @@
     .messages {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
     .msg {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       max-width: 100%;
       align-items: flex-start;
     }
     .avatar {
-      flex: 0 0 34px;
-      height: 34px;
-      border-radius: 12px;
+      flex: 0 0 32px;
+      height: 32px;
+      border-radius: 11px;
       background: #1d2940;
       display: grid;
       place-items: center;
       font-weight: 800;
       color: #b6a9ff;
+      font-size: 14px;
     }
     .msg.user .avatar {
       background: #173b47;
@@ -346,8 +350,8 @@
     }
     .bubble {
       min-width: 0;
-      max-width: calc(100% - 46px);
-      padding: 13px 15px;
+      max-width: calc(100% - 42px);
+      padding: 12px 14px;
       border: 1px solid var(--line);
       border-radius: 5px 16px 16px 16px;
       background: #101725e8;
@@ -495,27 +499,28 @@
 
     .composer-wrap {
       position: fixed;
-      bottom: 0;
+      bottom: var(--kb-offset);
       left: 0;
       right: 0;
-      padding: 8px max(12px, calc((100vw - 972px) / 2)) calc(10px + env(safe-area-inset-bottom));
-      background: linear-gradient(180deg, transparent, #080b13 32%);
-      z-index: 20;
+      padding: 6px max(10px, calc((100vw - 976px) / 2)) 8px;
+      background: linear-gradient(180deg, transparent, #080b13 38%);
+      z-index: 30;
+      transition: bottom 0.08s ease-out;
     }
     .composer {
       position: relative;
       border: 1px solid #2e3d56;
       background: #131b29;
-      border-radius: 24px;
-      padding: 6px 8px;
-      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.8);
+      border-radius: 22px;
+      padding: 5px 7px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
     }
 
     .plus-menu {
       position: absolute;
-      bottom: calc(100% + 14px);
+      bottom: calc(100% + 12px);
       left: 0;
-      width: 272px;
+      width: 268px;
       background: #161f30;
       border: 1px solid #334460;
       border-radius: 20px;
@@ -524,7 +529,7 @@
       display: none;
       flex-direction: column;
       gap: 4px;
-      z-index: 30;
+      z-index: 35;
       animation: popUp 0.16s ease-out;
     }
     .plus-menu.open { display: flex; }
@@ -578,23 +583,23 @@
       gap: 10px;
       color: #9edfe4;
       font-size: 12px;
-      padding: 7px 10px;
+      padding: 6px 10px;
       background: #0d131f;
       border: 1px solid #29384f;
-      border-radius: 16px;
-      margin-bottom: 8px;
+      border-radius: 14px;
+      margin-bottom: 6px;
     }
     .attachment.show { display: flex; }
     .attachment-thumb {
-      width: 44px;
-      height: 44px;
+      width: 40px;
+      height: 40px;
       object-fit: cover;
-      border-radius: 9px;
+      border-radius: 8px;
       border: 1px solid #34445d;
       background: #152033;
       display: grid;
       place-items: center;
-      font-size: 18px;
+      font-size: 17px;
       flex-shrink: 0;
     }
     .attachment-meta {
@@ -610,54 +615,54 @@
       border: 0;
       color: #ffb7c7;
       border-radius: 8px;
-      padding: 6px 10px;
+      padding: 5px 9px;
       cursor: pointer;
     }
 
     .input-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
     }
 
     @keyframes rgbGlow {
       0% {
         border-color: #ff2a5f;
-        box-shadow: 0 0 13px rgba(255, 42, 95, 0.8), inset 0 0 8px rgba(255, 42, 95, 0.35);
+        box-shadow: 0 0 11px rgba(255, 42, 95, 0.8), inset 0 0 6px rgba(255, 42, 95, 0.35);
       }
       25% {
         border-color: #ffbe0b;
-        box-shadow: 0 0 15px rgba(255, 190, 11, 0.8), inset 0 0 8px rgba(255, 190, 11, 0.35);
+        box-shadow: 0 0 12px rgba(255, 190, 11, 0.8), inset 0 0 6px rgba(255, 190, 11, 0.35);
       }
       50% {
         border-color: #00f5a0;
-        box-shadow: 0 0 15px rgba(0, 245, 160, 0.8), inset 0 0 8px rgba(0, 245, 160, 0.35);
+        box-shadow: 0 0 12px rgba(0, 245, 160, 0.8), inset 0 0 6px rgba(0, 245, 160, 0.35);
       }
       75% {
         border-color: #00d9f5;
-        box-shadow: 0 0 15px rgba(0, 217, 245, 0.85), inset 0 0 8px rgba(0, 217, 245, 0.35);
+        box-shadow: 0 0 12px rgba(0, 217, 245, 0.85), inset 0 0 6px rgba(0, 217, 245, 0.35);
       }
       100% {
         border-color: #b517ff;
-        box-shadow: 0 0 13px rgba(181, 23, 255, 0.8), inset 0 0 8px rgba(181, 23, 255, 0.35);
+        box-shadow: 0 0 11px rgba(181, 23, 255, 0.8), inset 0 0 6px rgba(181, 23, 255, 0.35);
       }
     }
 
     @keyframes rgbText {
-      0% { color: #ff4d79; text-shadow: 0 0 8px rgba(255, 77, 121, 0.85); }
-      25% { color: #ffd13b; text-shadow: 0 0 8px rgba(255, 209, 59, 0.85); }
-      50% { color: #2effb0; text-shadow: 0 0 8px rgba(46, 255, 176, 0.85); }
-      75% { color: #38e8ff; text-shadow: 0 0 8px rgba(56, 232, 255, 0.9); }
-      100% { color: #d46bff; text-shadow: 0 0 8px rgba(212, 107, 255, 0.85); }
+      0% { color: #ff4d79; text-shadow: 0 0 7px rgba(255, 77, 121, 0.85); }
+      25% { color: #ffd13b; text-shadow: 0 0 7px rgba(255, 209, 59, 0.85); }
+      50% { color: #2effb0; text-shadow: 0 0 7px rgba(46, 255, 176, 0.85); }
+      75% { color: #38e8ff; text-shadow: 0 0 7px rgba(56, 232, 255, 0.9); }
+      100% { color: #d46bff; text-shadow: 0 0 7px rgba(212, 107, 255, 0.85); }
     }
 
     .plus-btn {
-      width: 44px;
-      height: 44px;
-      border: 2.5px solid #00d9f5;
+      width: 38px;
+      height: 38px;
+      border: 2px solid #00d9f5;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #1d2942, #0d1322);
-      font-size: 26px;
+      font-size: 22px;
       font-weight: 900;
       line-height: 1;
       display: grid;
@@ -673,23 +678,23 @@
     .input-row textarea {
       flex: 1;
       resize: none;
-      min-height: 38px;
-      max-height: 120px;
+      min-height: 36px;
+      max-height: 92px;
       border: 0;
       outline: 0;
       background: transparent;
       color: var(--text);
       font: 15px/1.35 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      padding: 8px 4px;
+      padding: 7px 4px;
     }
     .circle-action {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border: 0;
       border-radius: 50%;
       background: transparent;
       color: #dce6f7;
-      font-size: 18px;
+      font-size: 17px;
       cursor: pointer;
       flex-shrink: 0;
       display: grid;
@@ -701,13 +706,13 @@
       color: #ff7a92;
     }
     .live-pill {
-      width: 42px;
-      height: 38px;
+      width: 40px;
+      height: 36px;
       border: 0;
-      border-radius: 19px;
+      border-radius: 18px;
       background: #3d485d;
       color: #eef3fc;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
@@ -715,26 +720,26 @@
       place-items: center;
     }
     .send {
-      width: 42px;
-      height: 38px;
+      width: 40px;
+      height: 36px;
       border: 0;
-      border-radius: 19px;
+      border-radius: 18px;
       background: linear-gradient(135deg, #7a61ff, #26bcd2);
       color: white;
-      font-size: 17px;
+      font-size: 16px;
       cursor: pointer;
       flex-shrink: 0;
       display: grid;
       place-items: center;
     }
     .stop-btn {
-      width: 42px;
-      height: 38px;
+      width: 40px;
+      height: 36px;
       border: 0;
-      border-radius: 19px;
+      border-radius: 18px;
       background: #ff5c77;
       color: white;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
       cursor: pointer;
       flex-shrink: 0;
@@ -976,6 +981,8 @@
   let aborter = null;
   let recognition = null;
   let isRecognizing = false;
+  let cachedVoices = [];
+  let baselineViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
   function createNewSessionId() {
     return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1347,7 +1354,7 @@
     selectedDataUrl = await readFileAsDataUrl(file);
     const thumb = $("#attachmentThumb");
     if (file.type && file.type.startsWith("image/")) {
-      thumb.innerHTML = `<img src="${selectedDataUrl}" alt="Preview" style="width:44px;height:44px;object-fit:cover;border-radius:9px;" />`;
+      thumb.innerHTML = `<img src="${selectedDataUrl}" alt="Preview" style="width:40px;height:40px;object-fit:cover;border-radius:8px;" />`;
     } else if (file.type && file.type.startsWith("video/")) {
       thumb.textContent = "🎬";
     } else if (file.name.toLowerCase().endsWith(".pdf")) {
@@ -1358,6 +1365,7 @@
     $("#attachmentName").textContent = file.name || "Uploaded file";
     $("#attachment").classList.add("show");
     syncActionButtons();
+    syncKeyboardViewport();
   }
 
   galleryInput.addEventListener("change", e => handleFileSelect(e.target.files?.[0]));
@@ -1374,6 +1382,7 @@
     $("#attachmentThumb").textContent = "📄";
     $("#attachmentName").textContent = "";
     syncActionButtons();
+    syncKeyboardViewport();
   }
   $("#removeAttachment").addEventListener("click", clearAttachment);
 
@@ -1396,7 +1405,7 @@
       if (transcript) {
         promptEl.value = (promptEl.value + " " + transcript).trim();
         promptEl.style.height = "auto";
-        promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
+        promptEl.style.height = Math.min(promptEl.scrollHeight, 92) + "px";
         syncActionButtons();
       }
     };
@@ -1411,20 +1420,34 @@
     recognition.start();
   });
 
-  $("#liveBtn").addEventListener("click", () => {
-    const lastAssistant = [...getActiveSession().messages].reverse().find(m => m.role === "assistant" && m.raw);
-    const textToSpeak = lastAssistant?.raw || "RAM GPT ready hai.";
-    try {
-      if ("speechSynthesis" in window) {
-        if (window.speechSynthesis.speaking) {
-          window.speechSynthesis.cancel();
-        } else {
-          const utter = new SpeechSynthesisUtterance(String(textToSpeak).slice(0, 220));
-          window.speechSynthesis.speak(utter);
-        }
-      }
-    } catch (_) {}
-  });
+  function loadSpeechVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (voices.length > 0) cachedVoices = voices;
+    return cachedVoices;
+  }
+
+  if ("speechSynthesis" in window) {
+    loadSpeechVoices();
+    window.speechSynthesis.onvoiceschanged = () => {
+      loadSpeechVoices();
+    };
+  }
+
+  function pickVoiceForLang(langCode) {
+    const voices = loadSpeechVoices();
+    if (!voices.length) return null;
+    const lowerLang = String(langCode || "en-IN").toLowerCase();
+    const basePrefix = lowerLang.split("-")[0];
+
+    return (
+      voices.find(v => String(v.lang || "").toLowerCase() === lowerLang) ||
+      voices.find(v => String(v.lang || "").toLowerCase().startsWith(basePrefix)) ||
+      voices.find(v => String(v.lang || "").toLowerCase().includes("hi")) ||
+      voices.find(v => String(v.lang || "").toLowerCase().includes("en")) ||
+      voices[0]
+    );
+  }
 
   function cleanTextForSpeech(rawText, containerEl) {
     const fromDom = containerEl
@@ -1466,20 +1489,53 @@
 
     if (wasSpeakingThis) return;
 
-    const utter = new SpeechSynthesisUtterance(clean.slice(0, 1200));
-    utter.lang = detectSpeechLang(clean);
-    utter.rate = 1.0;
+    const chosenLang = detectSpeechLang(clean);
+    const chosenVoice = pickVoiceForLang(chosenLang);
+    const chunks = clean.slice(0, 1400).match(/[^.!?।]+[.!?।]*|.+$/g) || [clean.slice(0, 1400)];
+    let idx = 0;
 
     if (btnEl) {
       btnEl.classList.add("speaking");
       btnEl.textContent = "⏹ Roko";
     }
 
-    utter.onend = () => resetAllSpeakButtons();
-    utter.onerror = () => resetAllSpeakButtons();
+    function speakNextChunk() {
+      if (idx >= chunks.length) {
+        resetAllSpeakButtons();
+        return;
+      }
+      const part = chunks[idx++].trim();
+      if (!part) {
+        speakNextChunk();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(part);
+      utter.lang = chosenLang;
+      if (chosenVoice) utter.voice = chosenVoice;
+      utter.rate = 1.0;
 
-    window.speechSynthesis.speak(utter);
+      utter.onend = () => {
+        speakNextChunk();
+      };
+      utter.onerror = () => {
+        resetAllSpeakButtons();
+      };
+
+      try {
+        window.speechSynthesis.resume();
+      } catch (_) {}
+      window.speechSynthesis.speak(utter);
+    }
+
+    speakNextChunk();
   }
+
+  $("#liveBtn").addEventListener("click", () => {
+    const lastBtn = [...document.querySelectorAll(".speak-btn")].pop() || null;
+    const lastAssistant = [...getActiveSession().messages].reverse().find(m => m.role === "assistant" && m.raw);
+    const textToSpeak = lastAssistant?.raw || "RAM GPT ready hai.";
+    speakMessageText(cleanTextForSpeech(textToSpeak, null), lastBtn);
+  });
 
   function escapeHTML(s) {
     return String(s).replace(/[&<>"']/g, c => ({
@@ -1901,14 +1957,28 @@ startxref
   function syncKeyboardViewport() {
     if (!composerWrapEl) return;
     const vv = window.visualViewport;
-    if (!vv) {
-      composerWrapEl.style.bottom = "0px";
-      return;
+    let offset = 0;
+
+    if (vv) {
+      if (vv.height > baselineViewportHeight) {
+        baselineViewportHeight = vv.height;
+      }
+      const heightDiff = Math.max(0, Math.round(baselineViewportHeight - vv.height));
+      const innerDiff = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      offset = Math.max(heightDiff, innerDiff);
+    } else {
+      offset = Math.max(0, Math.round(window.outerHeight - window.innerHeight));
     }
-    const offset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+
+    if (offset < 45) offset = 0;
+
+    document.documentElement.style.setProperty("--kb-offset", offset + "px");
     composerWrapEl.style.bottom = offset + "px";
+
     if (offset > 0 && document.activeElement === promptEl) {
-      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "auto" });
+      });
     }
   }
 
@@ -1916,12 +1986,21 @@ startxref
     window.visualViewport.addEventListener("resize", syncKeyboardViewport);
     window.visualViewport.addEventListener("scroll", syncKeyboardViewport);
   }
-  window.addEventListener("resize", syncKeyboardViewport);
-  promptEl.addEventListener("focus", () => {
-    setTimeout(syncKeyboardViewport, 120);
+  window.addEventListener("resize", () => {
+    if (!window.visualViewport && window.innerHeight > baselineViewportHeight) {
+      baselineViewportHeight = window.innerHeight;
+    }
+    syncKeyboardViewport();
   });
-  promptEl.addEventListener("blur", () => {
+
+  promptEl.addEventListener("focus", () => {
+    syncKeyboardViewport();
     setTimeout(syncKeyboardViewport, 120);
+    setTimeout(syncKeyboardViewport, 300);
+  });
+
+  promptEl.addEventListener("blur", () => {
+    setTimeout(syncKeyboardViewport, 150);
   });
 
   $("#sendBtn").addEventListener("click", sendMessage);
@@ -1936,7 +2015,7 @@ startxref
 
   promptEl.addEventListener("input", () => {
     promptEl.style.height = "auto";
-    promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
+    promptEl.style.height = Math.min(promptEl.scrollHeight, 92) + "px";
     syncActionButtons();
     syncKeyboardViewport();
   });
