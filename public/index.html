@@ -969,6 +969,10 @@
             <span class="menu-icon">📄</span>
             <span>PDF file editing</span>
           </button>
+          <button class="menu-item" type="button" data-mode="zip-create">
+            <span class="menu-icon">🗜️</span>
+            <span>ZIP file generate</span>
+          </button>
         </div>
 
         <div id="attachment" class="attachment">
@@ -1016,7 +1020,7 @@
   <script>
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "ram_gpt_chat_history_v1";
-  const MODE_ORDER = ["chat", "video-edit", "video-to-audio", "photo-to-video", "pdf-edit"];
+  const MODE_ORDER = ["chat", "video-edit", "video-to-audio", "photo-to-video", "pdf-edit", "zip-create"];
 
   const SPEAKER_SVG = `
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1330,6 +1334,8 @@
       topModeLabel.textContent = "• Photo to video";
     } else if (mode === "pdf-edit") {
       topModeLabel.textContent = "• PDF editing";
+    } else if (mode === "zip-create") {
+      topModeLabel.textContent = "• ZIP file";
     }
     if (shouldCloseMenu) closeMenu();
   }
@@ -1524,7 +1530,6 @@
     };
   }
 
-  // Clear aur meethi awaaz ke liye priority scoring
   function pickVoiceForLang(langCode) {
     const voices = loadSpeechVoices();
     if (!voices.length) return null;
@@ -2109,6 +2114,104 @@ startxref
     return URL.createObjectURL(blob);
   }
 
+  function crc32Table() {
+    const table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      table[i] = c >>> 0;
+    }
+    return table;
+  }
+  const CRC_TABLE = crc32Table();
+
+  function calcCrc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function buildSingleFileZipBlob(fileName, uint8Data) {
+    const encoder = new TextEncoder();
+    const nameBytes = encoder.encode(String(fileName || "file.txt"));
+    const data = uint8Data instanceof Uint8Array ? uint8Data : encoder.encode(String(uint8Data || ""));
+    const crc = calcCrc32(data);
+    const size = data.length;
+
+    const localHeader = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(localHeader.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0x0021, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    localHeader.set(nameBytes, 30);
+
+    const centralHeader = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(centralHeader.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x0021, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, 0, true);
+    centralHeader.set(nameBytes, 46);
+
+    const centralOffset = localHeader.length + data.length;
+    const centralSize = centralHeader.length;
+
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, 1, true);
+    ev.setUint16(10, 1, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, centralOffset, true);
+    ev.setUint16(20, 0, true);
+
+    const zipBlob = new Blob([localHeader, data, centralHeader, eocd], { type: "application/zip" });
+    return URL.createObjectURL(zipBlob);
+  }
+
+  async function createZipFromInput(promptText, fileObj) {
+    if (fileObj) {
+      const ab = await fileObj.arrayBuffer();
+      const innerName = fileObj.name || "attached-file";
+      const zipName = innerName.replace(/\.[^.]+$/, "") + ".zip";
+      const url = buildSingleFileZipBlob(innerName, new Uint8Array(ab));
+      return { url, zipName, innerName };
+    }
+
+    const content = String(promptText || "RAM GPT ZIP file").trim();
+    const innerName = "ram-gpt-note.txt";
+    const zipName = "ram-gpt-bundle.zip";
+    const url = buildSingleFileZipBlob(innerName, content);
+    return { url, zipName, innerName };
+  }
+
   async function readErrorMessage(response, fallback) {
     const raw = await response.text().catch(() => "");
     if (!raw) return fallback;
@@ -2210,6 +2313,18 @@ startxref
           </div>
           <div class="tick-badge">✓ Done</div>`;
         addMessage("assistant", outHtml, text || "PDF file editing", true);
+        return;
+      }
+
+      if (currentMode === "zip-create") {
+        const { url, zipName, innerName } = await createZipFromInput(text, currentFile);
+        const outHtml = `
+          <div class="media-card">
+            <p><code>${escapeHTML(zipName)}</code> (${escapeHTML(innerName)})</p>
+            <a class="download" href="${url}" download="${escapeHTML(zipName)}">Download ZIP</a>
+          </div>
+          <div class="tick-badge">✓ ZIP Ready</div>`;
+        addMessage("assistant", outHtml, `ZIP created: ${zipName}`, true);
         return;
       }
 
