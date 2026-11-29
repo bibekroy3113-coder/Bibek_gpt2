@@ -1059,9 +1059,6 @@
   let isRecognizing = false;
   let cachedVoices = [];
 
-  // ========================================
-  // RAM GPT - STABLE SHORT + LONG TTS ENGINE
-  // ========================================
   let ttsWords = [];
   let ttsWordIndex = 0;
   let ttsCurrentUtterance = null;
@@ -1817,9 +1814,6 @@
     startPlaybackFromWord(0, btnEl);
   }
 
-  // ========================================
-  // TOP POPUP PLAY / PAUSE + CLOSE
-  // ========================================
   voicePopupToggleBtn.addEventListener("click", () => {
     if (!("speechSynthesis" in window)) return;
     if (ttsPlaying) {
@@ -2084,11 +2078,11 @@ endstream endobj
 xref
 0 6
 0000000000 65535 f 
-0000000009 00000 n 
-0000000058 00000 n 
-0000000115 00000 n 
-0000000241 00000 n 
-0000000390 00000 n 
+0000000009 0000 n 
+0000000058 0000 n 
+0000000115 0000 n 
+0000000241 0000 n 
+0000000390 0000 n 
 trailer << /Size 6 /Root 1 0 R >>
 startxref
 460
@@ -2109,7 +2103,19 @@ startxref
   async function sendMessage() {
     if (busy) return;
     const text = promptEl.value.trim();
-    if (!text && !selectedFile) return;
+    const hasFile = Boolean(selectedFile);
+    if (!text && !hasFile) return;
+
+    const creatorRegex = /\b(kisne banaya|tumko kisne banaya|tumhe kisne banaya|tujhe kisne banaya|who made you|who created you|creator|owner kaun hai|ram bhai)\b/i;
+    if (!hasFile && creatorRegex.test(text)) {
+      const replyText = "Mujhe **Ram Bhai** ne banaya hai — ek kamaal ke software engineer. Logic, code aur poore system ka architecture unhi ne taiyaar kiya hai.\n\nRam bhai ka contact telegram DM @Indian_Hacker_rAM";
+      promptEl.value = "";
+      promptEl.style.height = "auto";
+      syncActionButtons();
+      addMessage("user", `<p>${escapeHTML(text)}</p>`, text, true);
+      addMessage("assistant", renderMarkdown(replyText), replyText, true);
+      return;
+    }
 
     const currentFile = selectedFile;
     const currentDataUrl = selectedDataUrl;
