@@ -103,6 +103,44 @@
     .dot.ok { background: var(--green); }
     .dot.bad { background: var(--red); }
 
+    .voice-top-popup {
+      position: fixed;
+      top: 64px;
+      right: 12px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #141e33;
+      border: 1px solid #354b73;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+      z-index: 36;
+    }
+    .voice-top-popup.open { display: flex; }
+    .voice-top-wave {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #38e8ff;
+      animation: voicePulse 0.9s ease-in-out infinite;
+    }
+    .voice-top-btn {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 50%;
+      background: #223252;
+      color: #eef4ff;
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .voice-top-btn:hover { background: #2d426b; }
+
     .history-backdrop {
       position: fixed;
       inset: 0;
@@ -433,6 +471,13 @@
       justify-content: flex-end;
       gap: 8px;
     }
+    @keyframes voicePulse {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.16) rotate(-7deg); }
+      50% { transform: scale(1.06) rotate(7deg); }
+      75% { transform: scale(1.18) rotate(-4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
     .speak-btn {
       width: 34px;
       height: 34px;
@@ -444,17 +489,17 @@
       place-items: center;
       cursor: pointer;
       padding: 0;
+      transition: background 0.2s ease, color 0.2s ease;
     }
     .speak-btn:hover {
       background: #1a253a;
       color: #ffffff;
     }
     .speak-btn.speaking {
-      border-color: #ff637d;
-      background: rgba(255, 99, 125, 0.22);
-      color: #ff9cb0;
-      font-size: 15px;
-      font-weight: 700;
+      border-color: #38e8ff;
+      background: rgba(56, 232, 255, 0.16);
+      color: #6ceeff;
+      animation: voicePulse 0.9s ease-in-out infinite;
     }
     .tick-badge {
       display: inline-flex;
@@ -724,6 +769,7 @@
     .live-pill.active-wave {
       background: #33528a;
       color: #ffffff;
+      animation: voicePulse 0.9s ease-in-out infinite;
     }
     .send {
       width: 40px;
@@ -818,6 +864,12 @@
         <button id="quickNewChatBtn" class="icon-top-btn" type="button" title="New Chat">✎</button>
       </div>
     </header>
+
+    <div id="voiceTopPopup" class="voice-top-popup" role="dialog" aria-label="Voice controls">
+      <span class="voice-top-wave"></span>
+      <button id="voicePopupToggleBtn" class="voice-top-btn" type="button" title="Play / Pause">▮▮</button>
+      <button id="voicePopupCloseBtn" class="voice-top-btn" type="button" title="Close">✕</button>
+    </div>
 
     <div id="historyBackdrop" class="history-backdrop">
       <aside class="history-panel" onclick="event.stopPropagation()">
@@ -986,6 +1038,9 @@
   const historyListEl = $("#historyList");
   const historySearchInput = $("#historySearchInput");
   const composerWrapEl = $(".composer-wrap");
+  const voiceTopPopup = $("#voiceTopPopup");
+  const voicePopupToggleBtn = $("#voicePopupToggleBtn");
+  const voicePopupCloseBtn = $("#voicePopupCloseBtn");
 
   const camModal = $("#camModal");
   const camVideo = $("#camVideo");
@@ -1005,6 +1060,8 @@
   let ttsQueue = [];
   let ttsActiveBtn = null;
   let ttsSessionToken = 0;
+  let ttsLastText = "";
+  let ttsPaused = false;
 
   function createNewSessionId() {
     return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1150,6 +1207,7 @@
 
   function startFreshSession(closeDrawer = true) {
     aborter?.abort();
+    stopSpeechPlayback();
     activeSessionId = createNewSessionId();
     switchMode("chat", false);
     messagesEl.innerHTML = "";
@@ -1474,7 +1532,7 @@
   function stripEmojisAndSymbols(str) {
     return String(str || "")
       .replace(/```[\s\S]*?```/g, " ")
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]/gu, " ")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}]/gu, " ")
       .replace(/[#*`_~|•■□▪▫◆◇▲▼►◄→←↑↓]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -1515,12 +1573,25 @@
         }
       }
     }
-    return chunks;
+    return chunks.length ? chunks : [cleanText];
+  }
+
+  function setVoicePopupState(isOpen, paused = false) {
+    ttsPaused = paused;
+    if (!voiceTopPopup) return;
+    if (isOpen) {
+      voiceTopPopup.classList.add("open");
+      voicePopupToggleBtn.textContent = paused ? "▶" : "▮▮";
+    } else {
+      voiceTopPopup.classList.remove("open");
+      voicePopupToggleBtn.textContent = "▮▮";
+    }
   }
 
   function resetAllSpeakButtons() {
     ttsQueue = [];
     ttsActiveBtn = null;
+    setVoicePopupState(false, false);
     $("#liveBtn")?.classList.remove("active-wave");
     document.querySelectorAll(".speak-btn").forEach(btn => {
       btn.classList.remove("speaking");
@@ -1541,22 +1612,24 @@
 
   function speakMessageText(text, btnEl) {
     if (!("speechSynthesis" in window)) return;
-    const clean = stripEmojisAndSymbols(text).trim();
-    if (!clean) return;
+    let clean = stripEmojisAndSymbols(text).trim();
+    if (!clean) clean = "Hi";
 
     const wasSpeakingThis = Boolean(btnEl && btnEl.classList.contains("speaking"));
     stopSpeechPlayback();
     if (wasSpeakingThis) return;
 
+    ttsLastText = clean;
     const token = ttsSessionToken;
     const chunks = splitIntoSpeechChunks(clean);
-    if (!chunks.length) return;
 
     ttsQueue = chunks;
     ttsActiveBtn = btnEl || null;
+    setVoicePopupState(true, false);
+
     if (btnEl) {
       btnEl.classList.add("speaking");
-      btnEl.textContent = "✕";
+      btnEl.innerHTML = SPEAKER_SVG;
     } else {
       $("#liveBtn")?.classList.add("active-wave");
     }
@@ -1584,25 +1657,20 @@
         playNext(index + 1);
       };
 
-      utter.onend = advance;
-      utter.onerror = advance;
-
-      const watchdog = setTimeout(() => {
-        if (!finished && token === ttsSessionToken && !window.speechSynthesis.speaking) {
-          advance();
-        }
-      }, Math.max(2500, segment.length * 110));
-
-      const origEnd = utter.onend;
       utter.onend = () => {
         clearTimeout(watchdog);
-        origEnd();
+        advance();
       };
-      const origErr = utter.onerror;
       utter.onerror = () => {
         clearTimeout(watchdog);
-        origErr();
+        advance();
       };
+
+      const watchdog = setTimeout(() => {
+        if (!finished && token === ttsSessionToken && !window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+          advance();
+        }
+      }, Math.max(2200, segment.length * 120));
 
       try {
         window.speechSynthesis.resume();
@@ -1612,6 +1680,27 @@
 
     playNext(0);
   }
+
+  voicePopupToggleBtn.addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) return;
+    if (!ttsPaused && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      try {
+        window.speechSynthesis.pause();
+      } catch (_) {}
+      setVoicePopupState(true, true);
+    } else if (ttsPaused) {
+      try {
+        window.speechSynthesis.resume();
+      } catch (_) {}
+      setVoicePopupState(true, false);
+    } else if (ttsLastText) {
+      speakMessageText(ttsLastText, ttsActiveBtn);
+    }
+  });
+
+  voicePopupCloseBtn.addEventListener("click", () => {
+    stopSpeechPlayback();
+  });
 
   $("#liveBtn").addEventListener("click", () => {
     if (ttsActiveBtn || $("#liveBtn").classList.contains("active-wave")) {
