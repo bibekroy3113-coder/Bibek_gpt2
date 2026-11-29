@@ -15,9 +15,9 @@ const TEXT_MODEL = (process.env.GROQ_TEXT_MODEL || "llama-3.3-70b-versatile").tr
 const VISION_MODEL = (process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct").trim();
 
 const SYSTEM_PROMPT =
-  "Aap RAM GPT hain — ek tez, madadgaar aur practical AI assistant. " +
-  "User jis bhasha (Hindi, Hinglish, ya English) mein baat kare, usi mein seedha aur saaf jawab dein. " +
-  "Agar user screenshot ya photo bheje, to usmein dikhne wale error, UI, code ya text ko dhyan se samjhein aur exact fix batayein.";
+  "Aap RAM GPT hain — ek tez aur practical AI assistant. " +
+  "User jis bhasha mein baat kare, usi mein seedha jawab dein. " +
+  "Agar user screenshot ya photo bheje, to usmein dikhne wale error, code ya text ko samajh kar direct fix dein.";
 
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ extended: true, limit: "15mb" }));
@@ -25,6 +25,29 @@ app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 const publicDir = path.join(__dirname, "public");
 if (fs.existsSync(publicDir)) {
   app.use(express.static(publicDir));
+}
+
+function toCleanString(val) {
+  if (typeof val === "string") return val.trim();
+  if (Array.isArray(val)) {
+    return val
+      .map(part => {
+        if (typeof part === "string") return part;
+        if (part && typeof part.text === "string") return part.text;
+        if (part && typeof part.content === "string") return part.content;
+        return "";
+      })
+      .filter(Boolean)
+      .join("\n")
+      .trim();
+  }
+  if (val && typeof val === "object") {
+    if (typeof val.text === "string") return val.text.trim();
+    if (typeof val.content === "string") return val.content.trim();
+    return "";
+  }
+  if (val === undefined || val === null) return "";
+  return String(val).trim();
 }
 
 function normalizeHistoryMessages(rawMessages) {
@@ -42,37 +65,11 @@ function normalizeHistoryMessages(rawMessages) {
 
   return list
     .filter(m => m && typeof m === "object")
-    .filter(m => m.role === "user" || m.role === "assistant" || m.role === "system")
-    .map(m => {
-      let text = "";
-      if (typeof m.content === "string") {
-        text = m.content;
-      } else if (Array.isArray(m.content)) {
-        text = m.content
-          .map(part => {
-            if (typeof part === "string") return part;
-            if (part && typeof part.text === "string") return part.text;
-            if (part && typeof part.content === "string") return part.content;
-            return "";
-          })
-          .filter(Boolean)
-          .join("\n");
-      } else if (m.content && typeof m.content === "object") {
-        text =
-          typeof m.content.text === "string"
-            ? m.content.text
-            : typeof m.content.content === "string"
-            ? m.content.content
-            : JSON.stringify(m.content);
-      } else if (m.content !== undefined && m.content !== null) {
-        text = String(m.content);
-      }
-
-      return {
-        role: m.role,
-        content: String(text || "").trim()
-      };
-    })
+    .filter(m => m.role === "user" || m.role === "assistant")
+    .map(m => ({
+      role: m.role,
+      content: toCleanString(m.content)
+    }))
     .filter(m => m.content.length > 0);
 }
 
@@ -106,16 +103,19 @@ app.post("/api/chat", parseMultipartIfNeeded, async (req, res) => {
     }
 
     const body = req.body || {};
-    const promptText = typeof body.prompt === "string" ? body.prompt.trim() : "";
-    const history = normalizeHistoryMessages(body.messages);
+    const promptText = toCleanString(body.prompt);
+    const allHistory = normalizeHistoryMessages(body.messages);
     const hasImage = Boolean(req.file && req.file.buffer && req.file.buffer.length > 0);
+    const history = hasImage ? allHistory.slice(-4) : allHistory.slice(-10);
 
     const payloadMessages = [{ role: "system", content: SYSTEM_PROMPT }];
     for (const item of history) {
-      payloadMessages.push({
-        role: item.role,
-        content: String(item.content)
-      });
+      if (typeof item.content === "string" && item.content.length > 0) {
+        payloadMessages.push({
+          role: item.role,
+          content: item.content
+        });
+      }
     }
 
     if (hasImage) {
@@ -124,13 +124,13 @@ app.post("/api/chat", parseMultipartIfNeeded, async (req, res) => {
       const dataUrl = `data:${mimeType};base64,${base64Data}`;
       const userQuestion =
         promptText ||
-        "Is screenshot/photo mein jo bhi problem, error ya text dikh raha hai usko samjhein aur seedha fix batayein.";
+        "Is screenshot/photo mein jo bhi problem, error ya text dikh raha hai usko samajh kar direct fix batayein.";
 
       payloadMessages.push({
         role: "user",
         content: [
-          { type: "text", text: userQuestion },
-          { type: "image_url", image_url: { url: dataUrl } }
+          { type: "text", text: String(userQuestion) },
+          { type: "image_url", image_url: { url: String(dataUrl) } }
         ]
       });
     } else {
@@ -139,7 +139,7 @@ app.post("/api/chat", parseMultipartIfNeeded, async (req, res) => {
       }
       payloadMessages.push({
         role: "user",
-        content: promptText
+        content: String(promptText)
       });
     }
 
