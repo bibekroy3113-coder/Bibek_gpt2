@@ -1527,16 +1527,33 @@
   function pickVoiceForLang(langCode) {
     const voices = loadSpeechVoices();
     if (!voices.length) return null;
+
+    const maleKeywords = ["male", "ravi", "madhur", "prabhat", "hemant", "rishi", "arjun", "google", "india", "hindi"];
+    const femaleKeywords = ["female", "aditi", "neerja", "lekha", "kavya", "simran", "heera", "priya"];
     const lowerLang = String(langCode || "hi-IN").toLowerCase();
     const basePrefix = lowerLang.split("-")[0];
 
-    return (
-      voices.find(v => String(v.lang || "").toLowerCase() === lowerLang) ||
-      voices.find(v => String(v.lang || "").toLowerCase().startsWith(basePrefix)) ||
-      voices.find(v => String(v.lang || "").toLowerCase().includes("hi")) ||
-      voices.find(v => String(v.lang || "").toLowerCase().includes("en")) ||
-      voices[0]
-    );
+    const scored = voices.map(v => {
+      const name = String(v.name || "").toLowerCase();
+      const lang = String(v.lang || "").toLowerCase();
+      let score = 0;
+
+      if (lang === lowerLang) score += 20;
+      else if (lang.startsWith(basePrefix)) score += 12;
+      else if (lang.includes("in")) score += 8;
+
+      for (const kw of maleKeywords) {
+        if (name.includes(kw)) score += 7;
+      }
+      for (const fkw of femaleKeywords) {
+        if (name.includes(fkw)) score -= 8;
+      }
+
+      return { voice: v, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0]?.voice || voices[0];
   }
 
   function stripEmojisAndSymbols(str) {
@@ -1716,8 +1733,8 @@
     ttsCurrentUtterance = utter;
     utter.lang = lang;
     if (voice) utter.voice = voice;
-    utter.rate = phrase.length <= 14 ? 0.96 : 1.0;
-    utter.pitch = 1.0;
+    utter.rate = phrase.length <= 14 ? 0.94 : 0.98;
+    utter.pitch = 0.92;
     utter.volume = 1.0;
 
     let finished = false;
