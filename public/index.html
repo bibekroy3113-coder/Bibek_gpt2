@@ -1524,12 +1524,13 @@
     };
   }
 
+  // Clear aur meethi awaaz ke liye priority scoring
   function pickVoiceForLang(langCode) {
     const voices = loadSpeechVoices();
     if (!voices.length) return null;
 
-    const maleKeywords = ["male", "ravi", "madhur", "prabhat", "hemant", "rishi", "arjun", "google", "india", "hindi"];
-    const femaleKeywords = ["female", "aditi", "neerja", "lekha", "kavya", "simran", "heera", "priya"];
+    const sweetClearKeywords = ["google", "india", "hindi", "aditi", "neerja", "lekha", "kavya", "simran", "ravi", "rishi"];
+    const harshOrNasalKeywords = ["espeak", "compact", "robot"];
     const lowerLang = String(langCode || "hi-IN").toLowerCase();
     const basePrefix = lowerLang.split("-")[0];
 
@@ -1542,11 +1543,11 @@
       else if (lang.startsWith(basePrefix)) score += 12;
       else if (lang.includes("in")) score += 8;
 
-      for (const kw of maleKeywords) {
+      for (const kw of sweetClearKeywords) {
         if (name.includes(kw)) score += 7;
       }
-      for (const fkw of femaleKeywords) {
-        if (name.includes(fkw)) score -= 8;
+      for (const bkw of harshOrNasalKeywords) {
+        if (name.includes(bkw)) score -= 12;
       }
 
       return { voice: v, score };
@@ -1733,8 +1734,8 @@
     ttsCurrentUtterance = utter;
     utter.lang = lang;
     if (voice) utter.voice = voice;
-    utter.rate = phrase.length <= 14 ? 0.94 : 0.98;
-    utter.pitch = 0.92;
+    utter.rate = phrase.length <= 14 ? 0.94 : 0.96;
+    utter.pitch = 1.08;
     utter.volume = 1.0;
 
     let finished = false;
