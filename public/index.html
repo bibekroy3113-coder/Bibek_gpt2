@@ -44,7 +44,7 @@
       top: 0;
       background: rgba(8, 11, 19, 0.94);
       backdrop-filter: blur(16px);
-      z-index: 15;
+      z-index: 20;
       gap: 10px;
     }
     .top-left {
@@ -105,17 +105,17 @@
 
     .voice-top-popup {
       position: fixed;
-      top: 64px;
+      top: 66px;
       right: 12px;
       display: none;
       align-items: center;
       gap: 8px;
-      padding: 7px 11px;
+      padding: 7px 12px;
       border-radius: 999px;
       background: #141e33;
-      border: 1px solid #354b73;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
-      z-index: 36;
+      border: 1px solid #3c5482;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
+      z-index: 45;
     }
     .voice-top-popup.open { display: flex; }
     .voice-top-wave {
@@ -123,7 +123,7 @@
       height: 10px;
       border-radius: 50%;
       background: #38e8ff;
-      animation: voicePulse 0.9s ease-in-out infinite;
+      animation: voiceBounce 0.85s ease-in-out infinite;
     }
     .voice-top-btn {
       width: 28px;
@@ -147,7 +147,7 @@
       background: rgba(0, 0, 0, 0.75);
       backdrop-filter: blur(4px);
       display: none;
-      z-index: 40;
+      z-index: 50;
       justify-content: flex-start;
     }
     .history-backdrop.open { display: flex; }
@@ -471,35 +471,34 @@
       justify-content: flex-end;
       gap: 8px;
     }
-    @keyframes voicePulse {
-      0% { transform: scale(1) rotate(0deg); }
-      25% { transform: scale(1.16) rotate(-7deg); }
-      50% { transform: scale(1.06) rotate(7deg); }
-      75% { transform: scale(1.18) rotate(-4deg); }
-      100% { transform: scale(1) rotate(0deg); }
+    @keyframes voiceBounce {
+      0% { transform: scale(1.12) rotate(0deg); }
+      25% { transform: scale(1.26) rotate(-8deg); }
+      50% { transform: scale(1.16) rotate(8deg); }
+      75% { transform: scale(1.28) rotate(-5deg); }
+      100% { transform: scale(1.12) rotate(0deg); }
     }
     .speak-btn {
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      border: 1px solid transparent;
+      border: 0;
       background: transparent;
       color: #c8d5eb;
       display: inline-grid;
       place-items: center;
       cursor: pointer;
       padding: 0;
-      transition: background 0.2s ease, color 0.2s ease;
+      transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
     }
     .speak-btn:hover {
       background: #1a253a;
       color: #ffffff;
     }
     .speak-btn.speaking {
-      border-color: #38e8ff;
       background: rgba(56, 232, 255, 0.16);
       color: #6ceeff;
-      animation: voicePulse 0.9s ease-in-out infinite;
+      animation: voiceBounce 0.85s ease-in-out infinite;
     }
     .tick-badge {
       display: inline-flex;
@@ -749,8 +748,9 @@
     }
     .circle-action:hover { background: #222c3f; }
     .circle-action.listening {
-      background: rgba(255, 99, 125, 0.2);
-      color: #ff7a92;
+      background: rgba(56, 232, 255, 0.16);
+      color: #6ceeff;
+      animation: voiceBounce 0.85s ease-in-out infinite;
     }
     .live-pill {
       width: 40px;
@@ -764,12 +764,13 @@
       display: grid;
       place-items: center;
       padding: 0;
+      transition: transform 0.2s ease, background 0.2s ease;
     }
     .live-pill:hover { background: #2c3e61; }
     .live-pill.active-wave {
       background: #33528a;
       color: #ffffff;
-      animation: voicePulse 0.9s ease-in-out infinite;
+      animation: voiceBounce 0.85s ease-in-out infinite;
     }
     .send {
       width: 40px;
@@ -1670,7 +1671,7 @@
         if (!finished && token === ttsSessionToken && !window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
           advance();
         }
-      }, Math.max(2200, segment.length * 120));
+      }, Math.max(2400, segment.length * 130));
 
       try {
         window.speechSynthesis.resume();
@@ -2135,15 +2136,10 @@ startxref
     const vv = window.visualViewport;
     if (!vv) {
       composerWrapEl.style.bottom = "0px";
-      document.body.style.paddingBottom = "";
       return;
     }
     const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
     composerWrapEl.style.bottom = kbHeight + "px";
-    document.body.style.paddingBottom = kbHeight + "px";
-    if (kbHeight > 0 && document.activeElement === promptEl) {
-      window.scrollTo({ top: document.body.scrollHeight, behavior: "auto" });
-    }
   }
 
   if (window.visualViewport) {
@@ -2154,7 +2150,6 @@ startxref
   promptEl.addEventListener("focus", () => {
     syncKeyboardViewport();
     setTimeout(syncKeyboardViewport, 120);
-    setTimeout(syncKeyboardViewport, 280);
   });
   promptEl.addEventListener("blur", () => {
     setTimeout(syncKeyboardViewport, 120);
