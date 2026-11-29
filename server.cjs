@@ -11,19 +11,25 @@ const upload = multer({
 const PORT = process.env.PORT || 3000;
 const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
 
-const TEXT_MODELS = [
+const FALLBACK_TEXT_MODELS = [
   process.env.GROQ_TEXT_MODEL,
   "llama-3.3-70b-versatile",
   "llama-3.1-8b-instant",
-  "gemma2-9b-it",
-  "qwen/qwen3-32b"
+  "llama3-70b-8192",
+  "llama3-8b-8192",
+  "mixtral-8x7b-32768",
+  "gemma2-9b-it"
 ].filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
 
-const VISION_MODELS = [
+const FALLBACK_VISION_MODELS = [
   process.env.GROQ_VISION_MODEL,
   "meta-llama/llama-4-scout-17b-16e-instruct",
-  "meta-llama/llama-4-maverick-17b-128e-instruct"
+  "meta-llama/llama-4-maverick-17b-128e-instruct",
+  "llama-3.2-11b-vision-preview",
+  "llama-3.2-90b-vision-preview"
 ].filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
+
+let cachedModels = { ids: [], fetchedAt: 0 };
 
 const RAM_GPT_A_TO_Z_SYSTEM_PROMPT = `
 You are RAM GPT, an ultra-sharp, fast, human-like AI software engineer, problem solver, game & Android developer, and defensive cybersecurity specialist.
@@ -39,12 +45,60 @@ A-to-Z Rules:
 app.use(express.json({ limit: "15mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-app.get("/api/health", (req, res) => {
+async function getAvailableGroqModelIds() {
+  if (!GROQ_API_KEY) return [];
+  const now = Date.now();
+  if (cachedModels.ids.length > 0 && now - cachedModels.fetchedAt < 10 * 60 * 1000) {
+    return cachedModels.ids;
+  }
+
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}` }
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const ids = Array.isArray(data?.data)
+      ? data.data.map(m => m?.id).filter(Boolean)
+      : [];
+    if (ids.length > 0) {
+      cachedModels = { ids, fetchedAt: now };
+    }
+    return ids;
+  } catch (_) {
+    return [];
+  }
+}
+
+async function resolveCandidateModels(isVision) {
+  const liveIds = await getAvailableGroqModelIds();
+  const preferred = isVision ? FALLBACK_VISION_MODELS : FALLBACK_TEXT_MODELS;
+
+  if (liveIds.length === 0) {
+    return preferred;
+  }
+
+  const matchedPreferred = preferred.filter(m => liveIds.includes(m));
+  const filteredLive = liveIds.filter(id => {
+    const lower = id.toLowerCase();
+    const isAudioOrGuard = lower.includes("whisper") || lower.includes("guard") || lower.includes("tts") || lower.includes("playai");
+    if (isAudioOrGuard) return false;
+    if (isVision) {
+      return lower.includes("vision") || lower.includes("maverick") || lower.includes("scout") || lower.includes("vl");
+    }
+    return true;
+  });
+
+  return [...matchedPreferred, ...filteredLive].filter((v, i, arr) => arr.indexOf(v) === i);
+}
+
+app.get("/api/health", async (req, res) => {
+  const liveIds = await getAvailableGroqModelIds();
   res.json({
     ok: true,
     hasGroqKey: Boolean(GROQ_API_KEY),
-    textModels: TEXT_MODELS,
-    visionModels: VISION_MODELS
+    availableModelsCount: liveIds.length,
+    sampleModels: liveIds.slice(0, 8)
   });
 });
 
@@ -158,7 +212,7 @@ app.post("/api/chat", upload.single("image"), async (req, res) => {
       return res.status(400).json({ error: "Please enter a prompt or upload an image." });
     }
 
-    const candidateModels = imageFile ? VISION_MODELS : TEXT_MODELS;
+    const candidateModels = await resolveCandidateModels(Boolean(imageFile));
     const groqMessages = buildGroqMessages({ prompt, history, imageFile });
     const result = await requestGroqWithFallback(candidateModels, groqMessages);
 
