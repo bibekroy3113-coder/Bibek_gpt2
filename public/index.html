@@ -34,7 +34,6 @@
       padding: 0 14px;
     }
 
-    /* Header */
     header {
       height: 62px;
       display: flex;
@@ -103,7 +102,6 @@
     .dot.ok { background: var(--green); }
     .dot.bad { background: var(--red); }
 
-    /* Professional Drawer (Screenshot Style) */
     .history-backdrop {
       position: fixed;
       inset: 0;
@@ -149,7 +147,6 @@
       cursor: pointer;
     }
     .drawer-close:hover { background: #172033; }
-
     .drawer-nav-btn {
       width: 100%;
       display: flex;
@@ -188,7 +185,6 @@
       font-size: 13px;
       outline: 0;
     }
-
     .drawer-section-label {
       font-size: 13px;
       font-weight: 600;
@@ -363,10 +359,22 @@
     }
     .content p { margin: 0 0 10px; }
     .content p:last-child { margin-bottom: 0; }
+    .content h3, .content h4 {
+      margin: 12px 0 6px;
+      color: #dce8ff;
+      font-weight: 700;
+    }
+    .content h3 { font-size: 16px; }
+    .content h4 { font-size: 15px; }
+    .content ul {
+      margin: 6px 0 10px;
+      padding-left: 20px;
+    }
+    .content li { margin-bottom: 4px; }
     .content pre {
       position: relative;
       margin: 12px 0;
-      padding: 44px 14px 14px;
+      padding: 46px 14px 14px;
       background: #070b12;
       border: 1px solid #29364a;
       border-radius: 12px;
@@ -384,32 +392,37 @@
       border-radius: 5px;
     }
     .code-head {
-      position: absolute;
-      top: 0;
+      position: sticky;
       left: 0;
-      right: 0;
-      height: 34px;
-      padding: 0 9px 0 13px;
+      top: 0;
+      margin: -46px -14px 12px;
+      height: 36px;
+      padding: 0 10px 0 13px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       background: #111a29;
       border-bottom: 1px solid #29364a;
+      border-radius: 11px 11px 0 0;
       color: #9aaac2;
       font-size: 11px;
+      z-index: 2;
     }
     .copy-btn {
-      border: 1px solid #34445d;
-      background: #1a2740;
-      color: #dce7fa;
+      border: 1px solid #3c5070;
+      background: #1d2d4a;
+      color: #e6f0ff;
       border-radius: 8px;
-      padding: 5px 10px;
+      padding: 4px 11px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
+    .copy-btn:hover { background: #273c61; }
     .copy-btn.done {
       color: #72efbd;
       border-color: #287a60;
+      background: #14362c;
     }
     .tick-badge {
       display: inline-flex;
@@ -455,7 +468,6 @@
     }
     .error { color: #ff9aaa; }
 
-    /* Composer with RGB + Button */
     .composer-wrap {
       position: fixed;
       bottom: 0;
@@ -760,10 +772,9 @@
     <header>
       <div class="top-left">
         <button id="openHistoryBtn" class="icon-top-btn" type="button" title="History">☰</button>
-        <button id="modeCycleBtn" class="model-pill" type="button" title="Switch Mode">
+        <button id="modeCycleBtn" class="model-pill" type="button" title="Default Chat Mode">
           <span class="gradient">RAM GPT</span>
-          <span id="topModeLabel" style="font-size:12px;color:#93a2b9;font-weight:600;">• Video editing</span>
-          <span style="font-size:12px;color:#93a2b9;">▾</span>
+          <span id="topModeLabel" style="font-size:12px;color:#93a2b9;font-weight:600;">• Chat</span>
         </button>
       </div>
       <div class="top-right">
@@ -772,7 +783,6 @@
       </div>
     </header>
 
-    <!-- Professional History Drawer -->
     <div id="historyBackdrop" class="history-backdrop">
       <aside class="history-panel" onclick="event.stopPropagation()">
         <div class="drawer-head">
@@ -850,11 +860,11 @@
             <span>File</span>
           </button>
           <div class="menu-divider"></div>
-          <button class="menu-item" type="button" data-mode="chat">
+          <button class="menu-item active-mode" type="button" data-mode="chat">
             <span class="menu-icon">💬</span>
             <span>Chat</span>
           </button>
-          <button class="menu-item active-mode" type="button" data-mode="video-edit">
+          <button class="menu-item" type="button" data-mode="video-edit">
             <span class="menu-icon">🎬</span>
             <span>Video editing</span>
           </button>
@@ -931,7 +941,7 @@
   let camStream = null;
   let facingMode = "environment";
 
-  let mode = "video-edit";
+  let mode = "chat";
   let sessions = loadSessionsFromStorage();
   let activeSessionId = sessions[0]?.id || createNewSessionId();
   let selectedFile = null;
@@ -1064,6 +1074,7 @@
 
       item.addEventListener("click", () => {
         activeSessionId = s.id;
+        switchMode("chat", false);
         renderSessionOnScreen(s.id);
         closeHistoryDrawer();
       });
@@ -1085,6 +1096,7 @@
   function startFreshSession(closeDrawer = true) {
     aborter?.abort();
     activeSessionId = createNewSessionId();
+    switchMode("chat", false);
     messagesEl.innerHTML = "";
     clearAttachment();
     $("#welcome")?.classList.remove("hidden");
@@ -1120,22 +1132,21 @@
 
   $("#drawerImagesBtn").addEventListener("click", () => {
     closeHistoryDrawer();
-    switchMode("photo-to-video", true);
+    switchMode("chat", true);
     galleryInput.click();
   });
   $("#drawerVideosBtn").addEventListener("click", () => {
     closeHistoryDrawer();
-    switchMode("video-edit", true);
+    switchMode("chat", true);
     anyFileInput.click();
   });
   $("#drawerLibraryBtn").addEventListener("click", () => {
     closeHistoryDrawer();
-    switchMode("pdf-edit", true);
+    switchMode("chat", true);
     anyFileInput.click();
   });
   $("#newNotebookBtn").addEventListener("click", () => {
     startFreshSession(true);
-    switchMode("chat", true);
   });
   $("#upgradeBtn").addEventListener("click", () => {
     closeHistoryDrawer();
@@ -1181,29 +1192,27 @@
   }
 
   function switchMode(newMode, shouldCloseMenu = true) {
-    mode = newMode;
+    mode = MODE_ORDER.includes(newMode) ? newMode : "chat";
     document.querySelectorAll(".menu-item[data-mode]").forEach(btn => {
-      btn.classList.toggle("active-mode", btn.dataset.mode === newMode);
+      btn.classList.toggle("active-mode", btn.dataset.mode === mode);
     });
 
-    if (newMode === "chat") {
+    if (mode === "chat") {
       topModeLabel.textContent = "• Chat";
-    } else if (newMode === "video-edit") {
+    } else if (mode === "video-edit") {
       topModeLabel.textContent = "• Video editing";
-    } else if (newMode === "video-to-audio") {
+    } else if (mode === "video-to-audio") {
       topModeLabel.textContent = "• Video to audio";
-    } else if (newMode === "photo-to-video") {
+    } else if (mode === "photo-to-video") {
       topModeLabel.textContent = "• Photo to video";
-    } else if (newMode === "pdf-edit") {
+    } else if (mode === "pdf-edit") {
       topModeLabel.textContent = "• PDF editing";
     }
     if (shouldCloseMenu) closeMenu();
   }
 
   $("#modeCycleBtn").addEventListener("click", () => {
-    const idx = MODE_ORDER.indexOf(mode);
-    const next = MODE_ORDER[(idx + 1) % MODE_ORDER.length];
-    switchMode(next, false);
+    switchMode("chat", true);
   });
 
   function triggerGalleryPicker() {
@@ -1400,7 +1409,7 @@
   function renderMarkdown(text) {
     let safe = escapeHTML(String(text || ""));
     safe = safe.replace(
-      /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g,
+      /```([a-zA-Z0-9_+#.-]*)\n?([\s\S]*?)```/g,
       (_, lang, code) => `
       <pre>
         <div class="code-head">
@@ -1410,9 +1419,27 @@
         <code>${code}</code>
       </pre>`
     );
+    safe = safe.replace(/^###\s+(.*)$/gm, "<h4>$1</h4>");
+    safe = safe.replace(/^##\s+(.*)$/gm, "<h3>$1</h3>");
+    safe = safe.replace(/^#\s+(.*)$/gm, "<h3>$1</h3>");
     safe = safe.replace(/`([^`\n]+)`/g, "<code>$1</code>");
     safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-    return safe.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
+
+    return safe
+      .split(/\n{2,}/)
+      .map(block => {
+        const trimmed = block.trim();
+        if (!trimmed) return "";
+        if (/^<(h3|h4|pre)/.test(trimmed)) return trimmed;
+        const lines = trimmed.split("\n");
+        const isList = lines.every(l => /^\s*[-*]\s+/.test(l));
+        if (isList) {
+          const items = lines.map(l => `<li>${l.replace(/^\s*[-*]\s+/, "")}</li>`).join("");
+          return `<ul>${items}</ul>`;
+        }
+        return `<p>${trimmed.replace(/\n/g, "<br>")}</p>`;
+      })
+      .join("");
   }
 
   function appendMessageDom(role, html, raw = "") {
@@ -1475,46 +1502,64 @@
     canvas.height = sourceImg ? (sourceImg.naturalHeight || 800) : 800;
     const ctx = canvas.getContext("2d");
 
-    const cleanPrompt = String(promptText || "").trim();
+    const rawPrompt = String(promptText || "").trim();
+    const lower = rawPrompt.toLowerCase();
 
-    if (sourceImg && !cleanPrompt) {
+    if (sourceImg && !rawPrompt) {
       ctx.drawImage(sourceImg, 0, 0, canvas.width, canvas.height);
       return canvas.toDataURL("image/png");
     }
 
-    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-    grad.addColorStop(0, "#0b1122");
-    grad.addColorStop(0.5, "#1d2747");
-    grad.addColorStop(1, "#091826");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    if (sourceImg) {
-      const pad = Math.round(canvas.width * 0.06);
-      const availW = canvas.width - pad * 2;
-      const availH = canvas.height * 0.76;
-      const scale = Math.min(availW / sourceImg.naturalWidth, availH / sourceImg.naturalHeight);
-      const dw = Math.round(sourceImg.naturalWidth * scale);
-      const dh = Math.round(sourceImg.naturalHeight * scale);
-      const dx = Math.round((canvas.width - dw) / 2);
-      const dy = Math.round(pad + (availH - dh) / 2);
-      ctx.drawImage(sourceImg, dx, dy, dw, dh);
+    let filterCss = "none";
+    if (/neon|cyber|gaming|glow|rgb/i.test(lower)) {
+      filterCss = "contrast(1.25) saturate(1.55) brightness(1.05)";
+    } else if (/vintage|retro|old|film|sepia|warm|sunset/i.test(lower)) {
+      filterCss = "sepia(0.55) contrast(1.1) saturate(1.25)";
+    } else if (/dark|night|shadow|moody/i.test(lower)) {
+      filterCss = "brightness(0.85) contrast(1.3) saturate(1.15)";
+    } else if (/bw|black\s*and\s*white|grayscale|mono/i.test(lower)) {
+      filterCss = "grayscale(1) contrast(1.2)";
+    } else if (/blur/i.test(lower)) {
+      filterCss = "blur(4px)";
     }
 
-    if (cleanPrompt) {
-      const barH = Math.max(70, Math.round(canvas.height * 0.13));
-      const yPos = canvas.height - barH;
-      ctx.fillStyle = "rgba(8, 11, 19, 0.92)";
-      ctx.fillRect(0, yPos, canvas.width, barH);
-      ctx.fillStyle = "#28d7e5";
-      ctx.fillRect(0, yPos, canvas.width, 3);
+    if (!sourceImg) {
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, "#0b1122");
+      grad.addColorStop(0.5, "#1d2747");
+      grad.addColorStop(1, "#091826");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.save();
+      ctx.filter = filterCss;
+      ctx.drawImage(sourceImg, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
 
-      const titleText = cleanPrompt.slice(0, 48);
-      ctx.font = `800 ${Math.max(22, Math.round(barH * 0.42))}px system-ui, sans-serif`;
+    if (/neon|cyber|gaming|glow|border|rgb/i.test(lower)) {
+      const borderW = Math.max(6, Math.round(Math.min(canvas.width, canvas.height) * 0.015));
+      const borderGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      borderGrad.addColorStop(0, "#ff2a5f");
+      borderGrad.addColorStop(0.5, "#00d9f5");
+      borderGrad.addColorStop(1, "#b517ff");
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = borderW;
+      ctx.strokeRect(borderW, borderW, canvas.width - borderW * 2, canvas.height - borderW * 2);
+    }
+
+    if (rawPrompt) {
+      const barH = Math.max(68, Math.round(canvas.height * 0.12));
+      const yPos = canvas.height - barH;
+      ctx.fillStyle = "rgba(8, 11, 19, 0.85)";
+      ctx.fillRect(0, yPos, canvas.width, barH);
+
+      const fontSize = Math.max(22, Math.round(barH * 0.4));
+      ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(titleText, canvas.width / 2, yPos + barH * 0.52);
+      ctx.fillText(rawPrompt.slice(0, 50), canvas.width / 2, yPos + barH * 0.5);
     }
 
     return canvas.toDataURL("image/png");
@@ -1601,7 +1646,7 @@ startxref
 
     const currentFile = selectedFile;
     const currentDataUrl = selectedDataUrl;
-    const currentMode = mode;
+    const currentMode = MODE_ORDER.includes(mode) ? mode : "chat";
     const sess = getActiveSession();
     const recentHistory = sess.messages
       .filter(m => m.raw)
@@ -1750,6 +1795,7 @@ startxref
         addMessage("assistant", errHtml, "", true);
       }
     } finally {
+      switchMode("chat", false);
       setBusy(false);
       aborter = null;
     }
@@ -1771,6 +1817,7 @@ startxref
     syncActionButtons();
   });
 
+  switchMode("chat", false);
   renderSessionOnScreen(activeSessionId);
   syncActionButtons();
   checkHealth();
