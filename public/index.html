@@ -2199,11 +2199,23 @@ startxref
 
   function sanitizeZipBaseName(raw) {
     const cleaned = String(raw || "")
-      .replace(/\b(mera|jo|code|hai|zip|zib|file|banao|bana|banakar|do|de|create|make|generate|karo|kar)\b/gi, " ")
+      .replace(/\b(mera|jo|code|court|bheja|likh|diya|isko|ek|mein|hai|zip|zib|file|banao|bana|banakar|do|de|create|make|generate|karo|kar)\b/gi, " ")
       .replace(/[^a-zA-Z0-9_-]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 32);
     return cleaned || "ram-gpt-code";
+  }
+
+  function detectCodeExtension(langHint, bodyText) {
+    const l = String(langHint || "").toLowerCase();
+    if (l.includes("html") || /<!doctype html|<html[\s>]/i.test(bodyText)) return ".html";
+    if (l.includes("css")) return ".css";
+    if (l.includes("json")) return ".json";
+    if (l.includes("py") || l.includes("python")) return ".py";
+    if (l.includes("cpp") || l.includes("c++")) return ".cpp";
+    if (l.includes("php")) return ".php";
+    if (l.includes("js") || l.includes("javascript") || l.includes("cjs") || l.includes("mjs")) return ".js";
+    return ".txt";
   }
 
   function extractCodeFromSessionMessages(sessionObj) {
@@ -2211,32 +2223,25 @@ startxref
     for (let i = msgs.length - 1; i >= 0; i--) {
       const m = msgs[i];
       if (!m || typeof m.raw !== "string") continue;
-      if (/^ZIP created:/i.test(m.raw.trim())) continue;
+      const raw = m.raw.trim();
+      if (!raw || /^ZIP created:/i.test(raw)) continue;
 
-      // Markdown code block ```lang ... ```
-      const fenceMatch = m.raw.match(/```([a-zA-Z0-9_+#.-]*)\n([\s\S]*?)```/);
+      const fenceMatch = raw.match(/```([a-zA-Z0-9_+#.-]*)\n([\s\S]*?)```/);
       if (fenceMatch && fenceMatch[2] && fenceMatch[2].trim()) {
-        const lang = (fenceMatch[1] || "").toLowerCase();
-        let ext = ".txt";
-        if (lang.includes("html")) ext = ".html";
-        else if (lang.includes("css")) ext = ".css";
-        else if (lang.includes("js") || lang.includes("cjs") || lang.includes("mjs")) ext = ".js";
-        else if (lang.includes("py")) ext = ".py";
-        else if (lang.includes("cpp") || lang.includes("c++")) ext = ".cpp";
-        else if (lang.includes("json")) ext = ".json";
-        else if (lang.includes("php")) ext = ".php";
+        const code = fenceMatch[2].trim();
         return {
-          code: fenceMatch[2].trim(),
-          ext
+          code,
+          ext: detectCodeExtension(fenceMatch[1], code)
         };
       }
 
-      // Raw HTML/JS/CSS/code pasted directly by user
-      if (m.role === "user" && (m.raw.includes("<!DOCTYPE") || m.raw.includes("<html") || m.raw.includes("function ") || m.raw.includes("const ") || m.raw.includes("app.post("))) {
-        const ext = (m.raw.includes("<!DOCTYPE") || m.raw.includes("<html")) ? ".html" : ".txt";
+      const looksLikeCode =
+        /<!doctype html|<html[\s>]|<head[\s>]|<body[\s>]|<script[\s>]|<style[\s>]|function\s+\w+\s*\(|const\s+\w+\s*=|let\s+\w+\s*=|var\s+\w+\s*=|require\s*\(|import\s+.*from|class\s+\w+|#include\s*</i.test(raw);
+
+      if (looksLikeCode) {
         return {
-          code: m.raw.trim(),
-          ext
+          code: raw,
+          ext: detectCodeExtension("", raw)
         };
       }
     }
