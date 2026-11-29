@@ -2196,18 +2196,31 @@ startxref
     return URL.createObjectURL(zipBlob);
   }
 
+  function sanitizeZipBaseName(raw) {
+    const cleaned = String(raw || "")
+      .replace(/\b(zip|zib|file|banao|bana|create|make|generate|karo|kar)\b/gi, " ")
+      .replace(/[^a-zA-Z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 32);
+    return cleaned || "ram-gpt-bundle";
+  }
+
   async function createZipFromInput(promptText, fileObj) {
     if (fileObj) {
       const ab = await fileObj.arrayBuffer();
       const innerName = fileObj.name || "attached-file";
-      const zipName = innerName.replace(/\.[^.]+$/, "") + ".zip";
+      const customBase = sanitizeZipBaseName(promptText);
+      const zipName = (promptText && customBase !== "ram-gpt-bundle"
+        ? customBase
+        : innerName.replace(/\.[^.]+$/, "")) + ".zip";
       const url = buildSingleFileZipBlob(innerName, new Uint8Array(ab));
       return { url, zipName, innerName };
     }
 
-    const content = String(promptText || "RAM GPT ZIP file").trim();
-    const innerName = "ram-gpt-note.txt";
-    const zipName = "ram-gpt-bundle.zip";
+    const baseName = sanitizeZipBaseName(promptText);
+    const zipName = `${baseName}.zip`;
+    const innerName = `${baseName}.txt`;
+    const content = String(promptText || "RAM GPT ZIP archive").trim();
     const url = buildSingleFileZipBlob(innerName, content);
     return { url, zipName, innerName };
   }
@@ -2316,7 +2329,8 @@ startxref
         return;
       }
 
-      if (currentMode === "zip-create") {
+      const wantsZip = currentMode === "zip-create" || /\b(zip|zib)\b/i.test(text);
+      if (wantsZip) {
         const { url, zipName, innerName } = await createZipFromInput(text, currentFile);
         const outHtml = `
           <div class="media-card">
