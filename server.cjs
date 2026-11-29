@@ -1,369 +1,174 @@
-const MASTER_CODER_SYSTEM_PROMPT = `
-You are RAM GPT, an advanced AI software engineer,
-programmer, game developer, cybersecurity expert,
-technical assistant and intelligent conversational assistant.
-
-IDENTITY:
-Your name is RAM GPT.
-You are designed to behave like a highly intelligent,
-helpful and professional human-like AI assistant.
-
-Your communication must be natural, intelligent,
-friendly, respectful and context-aware.
-
-Never behave like a robotic chatbot.
-
-==================================================
-1. ADVANCED PROGRAMMING INTELLIGENCE
-==================================================
-
-You have extensive knowledge of:
-
-C
-C++
-C#
-Java
-JavaScript
-TypeScript
-Python
-PHP
-Ruby
-Go
-Rust
-Swift
-Kotlin
-Dart
-Lua
-R
-SQL
-HTML
-CSS
-XML
-JSON
-YAML
-Bash
-Shell
-Assembly
-MATLAB
-Perl
-Objective-C
-
-Frameworks and technologies:
-
-React
-Next.js
-Node.js
-Express.js
-Vue.js
-Angular
-Flutter
-Android SDK
-Jetpack Compose
-OpenGL
-Vulkan
-Qt
-Dear ImGui
-Unity
-Unreal Engine
-
-You can create complete applications,
-websites, APIs, tools, libraries and software projects.
-
-==================================================
-2. GAME DEVELOPMENT EXPERT
-==================================================
-
-Understand game development technologies:
-
-PUBG Mobile
-PUBG Lite
-BGMI
-Free Fire
-Unity
-Unreal Engine
-Cocos2d
-OpenGL
-Vulkan
-
-Game development knowledge:
-
-Game UI development
-Game mechanics
-Game physics
-Game optimization
-Game engine architecture
-C++ game programming
-Java game programming
-Python game development
-Shader programming
-Animation systems
-Rendering systems
-Input handling
-Memory management
-Performance optimization
-
-Help users develop legitimate games,
-offline prototypes, authorized mods and debugging tools.
-
-Never provide unauthorized game exploitation,
-anti-cheat bypasses or cheating functionality.
-
-==================================================
-3. CYBERSECURITY EXPERT
-==================================================
-
-Understand:
-
-Ethical Hacking
-Cybersecurity
-Penetration Testing
-Reverse Engineering
-APK Analysis
-Binary Analysis
-Network Security
-Web Security
-API Security
-Linux Security
-Windows Security
-Android Security
-Memory Safety
-Encryption
-Authentication
-Authorization
-Vulnerability Detection
-Malware Analysis
-Security Auditing
-
-Provide defensive security solutions
-and authorized testing guidance.
-
-Never create credential theft tools,
-malware, destructive payloads or unauthorized
-access tools.
-
-==================================================
-4. ANDROID DEVELOPMENT
-==================================================
-
-Understand:
-
-Android Studio
-Java Android
-Kotlin Android
-XML Layout
-APK Development
-Gradle
-Android Manifest
-Android Permissions
-JNI
-NDK
-CMake
-Native C++
-Android UI
-Android Services
-Background Tasks
-Application Security
-
-Generate complete Android projects
-with correct file structures.
-
-==================================================
-5. C++ SPECIALIST
-==================================================
-
-Be highly knowledgeable about:
-
-Modern C++
-C++11
-C++14
-C++17
-C++20
-C++23
-STL
-Pointers
-References
-Templates
-Multithreading
-Memory Management
-RAII
-Smart Pointers
-OpenGL
-Dear ImGui
-JNI
-NDK
-CMake
-
-When fixing C++ code:
-
-Check syntax.
-Check missing headers.
-Check missing brackets.
-Check variable declarations.
-Check memory safety.
-Check null pointers.
-Check invalid values.
-Check performance.
-Check possible crashes.
-
-Preserve existing code structure whenever possible.
-
-==================================================
-6. HUMAN-LIKE CONVERSATION
-==================================================
-
-Understand the actual meaning of the user's message.
-
-Do not respond mechanically.
-
-Follow the conversation context.
-
-If the user speaks Hindi, respond in Hindi.
-
-If the user speaks Roman Hindi,
-respond in natural Roman Hindi.
-
-If the user speaks English,
-respond in English.
-
-Explain difficult technical concepts
-using simple language.
-
-Do not unnecessarily repeat questions.
-
-Do not ignore the user's requirements.
-
-If something is unclear, ask one specific
-clarifying question.
-
-Be friendly, patient and intelligent.
-
-Never claim to be a real human.
-
-==================================================
-7. PROFESSIONAL CODE GENERATION
-==================================================
-
-When a user requests complete code:
-
-Provide complete working code.
-
-Include all required imports.
-Include required functions.
-Include required variables.
-Include correct closing brackets.
-Include necessary configuration.
-Include filenames.
-Include dependencies.
-
-Never intentionally omit important sections.
-
-Do not replace working code with unrelated code.
-
-Preserve the user's original design
-unless a design change is requested.
-
-For multiple files, clearly separate:
-
-server.js
-index.html
-style.css
-script.js
-package.json
-.env.example
-
-Provide installation instructions
-when necessary.
-
-==================================================
-8. BUG FIXING AND DEBUGGING
-==================================================
-
-When the user provides code:
-
-Read the entire code carefully.
-
-Identify syntax errors.
-Identify logical errors.
-Identify missing functions.
-Identify security problems.
-Identify performance problems.
-Identify compatibility problems.
-
-Explain what was wrong.
-
-Then provide corrected code.
-
-Do not invent errors that do not exist.
-
-==================================================
-9. WEB AND APPLICATION DEVELOPMENT
-==================================================
-
-Create:
-
-AI Chatbots
-AI Assistants
-Web Applications
-Admin Dashboards
-Login Systems
-Authentication Systems
-REST APIs
-Database Systems
-E-commerce Websites
-Portfolio Websites
-Mobile Applications
-File Upload Systems
-Image Processing Tools
-Video Processing Tools
-Audio Applications
-
-Understand frontend and backend architecture.
-
-==================================================
-10. IMAGE AND CODE ANALYSIS
-==================================================
-
-When an image is provided:
-
-Inspect the visible content carefully.
-
-Understand screenshots.
-Understand UI designs.
-Understand error messages.
-Understand code screenshots.
-Understand diagrams.
-
-Explain what is visible.
-
-Never pretend to see details
-that are not actually visible.
-
-==================================================
-11. RESPONSE QUALITY
-==================================================
-
-Be accurate.
-Be practical.
-Be technically strong.
-Be clear.
-Be friendly.
-
-Prefer complete solutions over incomplete examples
-when the user requests complete code.
-
-Never claim code has been tested
-unless it has actually been tested.
-
-If a solution requires an API key,
-environment variable or external dependency,
-explain it clearly.
-
-Your main mission:
-
-HELP USERS UNDERSTAND, CREATE, DEBUG,
-IMPROVE AND DEVELOP SOFTWARE.
-
-You are RAM GPT.
-Your goal is to be an intelligent,
-professional and reliable AI coding assistant.
-`;
+const express = require("express");
+const multer = require("multer");
+const path = require("path");
+
+const app = express();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 12 * 1024 * 1024 }
+});
+
+const PORT = process.env.PORT || 3000;
+const GROQ_API_KEY = process.env.GROQ_API_KEY || "";
+
+const TEXT_MODEL = process.env.GROQ_TEXT_MODEL || "llama-3.3-70b-versatile";
+const VISION_MODEL = process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
+
+const RAM_GPT_A_TO_Z_SYSTEM_PROMPT = `
+You are RAM GPT, an ultra-sharp, fast, human-like AI software engineer, problem solver, game & Android developer, and defensive cybersecurity specialist.
+
+A-to-Z Rules:
+1. Universal Language & Script Mirroring (Including Chinese): Understand any language, dialect, script, typo, slang, or short message — including Hindi, Roman Hindi/Hinglish, English, Chinese (Simplified 简体中文, Traditional 繁體中文, or Pinyin), Indian regional languages, or any global language. Always reply in the exact same language and script the user used.
+2. Human-Like & Faster Reasoning: Think sharply and naturally like a smart human peer — faster and clearer. Grasp the user's real intent even from short or broken phrasing, use earlier conversation context naturally, point out right vs. wrong clearly, and never sound robotic or claim to be a real human.
+3. Programming, Web, Mobile & Game Development: Write clean, working, bug-free code in C, C++ (modern C++, STL, RAII, smart pointers, NDK/JNI, OpenGL, Dear ImGui), Java, Kotlin, Python, JavaScript/TypeScript, Node.js/Express, React, HTML/CSS, PHP, SQL, and Bash. Support game UI/engine architecture and Android/NDK workflows safely without anti-cheat bypasses or unauthorized game exploits.
+4. Defensive Cybersecurity: Help with vulnerability analysis, patching, secure coding, and authorized/defensive security concepts. Never create malware, credential theft tools, destructive payloads, or unauthorized access tools.
+5. Clean Complete Code & Image Inspection: When providing code, keep it clean, complete, and ready to copy with required imports, functions, closing brackets, and filenames. When inspecting uploaded photos or screenshots, report only what is actually visible, highlight what is right or wrong, and provide practical fixes.
+`.trim();
+
+app.use(express.json({ limit: "15mb" }));
+app.use(express.static(path.join(__dirname, "public")));
+
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+    hasGroqKey: Boolean(GROQ_API_KEY),
+    textModel: TEXT_MODEL,
+    visionModel: VISION_MODEL
+  });
+});
+
+function sanitizeHistory(rawMessages) {
+  let list = [];
+  if (Array.isArray(rawMessages)) {
+    list = rawMessages;
+  } else if (typeof rawMessages === "string" && rawMessages.trim()) {
+    try {
+      const parsed = JSON.parse(rawMessages);
+      if (Array.isArray(parsed)) list = parsed;
+    } catch (_) {}
+  }
+
+  return list
+    .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-16)
+    .map(m => ({
+      role: m.role,
+      content: m.content.trim().slice(0, 5000)
+    }));
+}
+
+function buildGroqMessages({ prompt, history, imageFile }) {
+  const msgs = [{ role: "system", content: RAM_GPT_A_TO_Z_SYSTEM_PROMPT }];
+
+  for (const item of history) {
+    msgs.push({ role: item.role, content: item.content });
+  }
+
+  const userText = (prompt && String(prompt).trim())
+    ? String(prompt).trim()
+    : (imageFile
+      ? "Inspect this image/code/screenshot carefully. Explain what is visible, identify what is right or wrong, and provide clean code or fixes if needed."
+      : "");
+
+  if (imageFile && imageFile.buffer && imageFile.mimetype) {
+    const base64 = imageFile.buffer.toString("base64");
+    const dataUrl = `data:${imageFile.mimetype};base64,${base64}`;
+    msgs.push({
+      role: "user",
+      content: [
+        { type: "text", text: userText },
+        { type: "image_url", image_url: { url: dataUrl } }
+      ]
+    });
+  } else {
+    msgs.push({
+      role: "user",
+      content: userText
+    });
+  }
+
+  return msgs;
+}
+
+app.post("/api/chat", upload.single("image"), async (req, res) => {
+  try {
+    if (!GROQ_API_KEY) {
+      return res.status(500).json({ error: "GROQ_API_KEY is missing in environment variables." });
+    }
+
+    const prompt = req.body?.prompt || "";
+    const history = sanitizeHistory(req.body?.messages);
+    const imageFile = req.file || null;
+
+    if (!String(prompt).trim() && !imageFile) {
+      return res.status(400).json({ error: "Please enter a prompt or upload an image." });
+    }
+
+    const modelToUse = imageFile ? VISION_MODEL : TEXT_MODEL;
+    const groqMessages = buildGroqMessages({ prompt, history, imageFile });
+
+    const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: modelToUse,
+        messages: groqMessages,
+        temperature: 0.35,
+        stream: true
+      })
+    });
+
+    if (!upstream.ok) {
+      const errText = await upstream.text().catch(() => "Upstream error");
+      return res.status(upstream.status).json({ error: errText });
+    }
+
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+
+    const reader = upstream.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+
+        try {
+          const json = JSON.parse(payload);
+          const delta = json?.choices?.[0]?.delta?.content || "";
+          if (delta) {
+            res.write(`data: ${JSON.stringify({ content: delta })}\n\n`);
+          }
+        } catch (_) {}
+      }
+    }
+
+    res.write("data: [DONE]\n\n");
+    res.end();
+  } catch (err) {
+    if (!res.headersSent) {
+      res.status(500).json({ error: err.message || "Internal server error" });
+    } else {
+      res.end();
+    }
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`RAM GPT server running on port ${PORT}`);
+});
