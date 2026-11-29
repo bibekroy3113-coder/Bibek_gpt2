@@ -305,7 +305,7 @@
 
     main {
       flex: 1;
-      padding: 18px 0 160px;
+      padding: 18px 0 150px;
     }
     .welcome {
       text-align: center;
@@ -473,7 +473,7 @@
       bottom: 0;
       left: 0;
       right: 0;
-      padding: 10px max(14px, calc((100vw - 972px) / 2)) calc(14px + env(safe-area-inset-bottom));
+      padding: 8px max(12px, calc((100vw - 972px) / 2)) calc(10px + env(safe-area-inset-bottom));
       background: linear-gradient(180deg, transparent, #080b13 32%);
       z-index: 20;
     }
@@ -481,8 +481,8 @@
       position: relative;
       border: 1px solid #2e3d56;
       background: #131b29;
-      border-radius: 30px;
-      padding: 8px 10px;
+      border-radius: 24px;
+      padding: 6px 8px;
       box-shadow: 0 14px 42px rgba(0, 0, 0, 0.8);
     }
 
@@ -591,7 +591,7 @@
 
     .input-row {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
 
@@ -627,12 +627,12 @@
     }
 
     .plus-btn {
-      width: 52px;
-      height: 52px;
-      border: 3px solid #00d9f5;
+      width: 44px;
+      height: 44px;
+      border: 2.5px solid #00d9f5;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #1d2942, #0d1322);
-      font-size: 32px;
+      font-size: 26px;
       font-weight: 900;
       line-height: 1;
       display: grid;
@@ -648,18 +648,18 @@
     .input-row textarea {
       flex: 1;
       resize: none;
-      min-height: 40px;
-      max-height: 130px;
+      min-height: 38px;
+      max-height: 120px;
       border: 0;
       outline: 0;
       background: transparent;
       color: var(--text);
       font: 15px/1.35 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      padding: 9px 4px;
+      padding: 8px 4px;
     }
     .circle-action {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border: 0;
       border-radius: 50%;
       background: transparent;
@@ -676,13 +676,13 @@
       color: #ff7a92;
     }
     .live-pill {
-      width: 44px;
-      height: 40px;
+      width: 42px;
+      height: 38px;
       border: 0;
-      border-radius: 20px;
+      border-radius: 19px;
       background: #3d485d;
       color: #eef3fc;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
@@ -690,10 +690,10 @@
       place-items: center;
     }
     .send {
-      width: 44px;
-      height: 40px;
+      width: 42px;
+      height: 38px;
       border: 0;
-      border-radius: 20px;
+      border-radius: 19px;
       background: linear-gradient(135deg, #7a61ff, #26bcd2);
       color: white;
       font-size: 17px;
@@ -703,10 +703,10 @@
       place-items: center;
     }
     .stop-btn {
-      width: 44px;
-      height: 40px;
+      width: 42px;
+      height: 38px;
       border: 0;
-      border-radius: 20px;
+      border-radius: 19px;
       background: #ff5c77;
       color: white;
       font-size: 14px;
@@ -935,6 +935,7 @@
   const historyBackdrop = $("#historyBackdrop");
   const historyListEl = $("#historyList");
   const historySearchInput = $("#historySearchInput");
+  const composerWrapEl = $(".composer-wrap");
 
   const camModal = $("#camModal");
   const camVideo = $("#camVideo");
@@ -1370,7 +1371,7 @@
       if (transcript) {
         promptEl.value = (promptEl.value + " " + transcript).trim();
         promptEl.style.height = "auto";
-        promptEl.style.height = Math.min(promptEl.scrollHeight, 130) + "px";
+        promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
         syncActionButtons();
       }
     };
@@ -1801,6 +1802,32 @@ startxref
     }
   }
 
+  function syncKeyboardViewport() {
+    if (!composerWrapEl) return;
+    const vv = window.visualViewport;
+    if (!vv) {
+      composerWrapEl.style.bottom = "0px";
+      return;
+    }
+    const offset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    composerWrapEl.style.bottom = offset + "px";
+    if (offset > 0 && document.activeElement === promptEl) {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    }
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncKeyboardViewport);
+    window.visualViewport.addEventListener("scroll", syncKeyboardViewport);
+  }
+  window.addEventListener("resize", syncKeyboardViewport);
+  promptEl.addEventListener("focus", () => {
+    setTimeout(syncKeyboardViewport, 120);
+  });
+  promptEl.addEventListener("blur", () => {
+    setTimeout(syncKeyboardViewport, 120);
+  });
+
   $("#sendBtn").addEventListener("click", sendMessage);
   $("#stopBtn").addEventListener("click", () => aborter?.abort());
 
@@ -1813,13 +1840,15 @@ startxref
 
   promptEl.addEventListener("input", () => {
     promptEl.style.height = "auto";
-    promptEl.style.height = Math.min(promptEl.scrollHeight, 130) + "px";
+    promptEl.style.height = Math.min(promptEl.scrollHeight, 120) + "px";
     syncActionButtons();
+    syncKeyboardViewport();
   });
 
   switchMode("chat", false);
   renderSessionOnScreen(activeSessionId);
   syncActionButtons();
+  syncKeyboardViewport();
   checkHealth();
   </script>
 </body>
