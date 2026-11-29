@@ -430,27 +430,31 @@
       margin-top: 8px;
       display: flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 8px;
     }
     .speak-btn {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      border: 1px solid #2e3f5c;
-      background: #141e30;
-      color: #dbe7fc;
-      font-size: 14px;
-      font-weight: 700;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #c8d5eb;
       display: inline-grid;
       place-items: center;
       cursor: pointer;
       padding: 0;
     }
-    .speak-btn:hover { background: #1e2d47; }
+    .speak-btn:hover {
+      background: #1a253a;
+      color: #ffffff;
+    }
     .speak-btn.speaking {
       border-color: #ff637d;
-      background: rgba(255, 99, 125, 0.2);
-      color: #ff9aaa;
+      background: rgba(255, 99, 125, 0.22);
+      color: #ff9cb0;
+      font-size: 15px;
+      font-weight: 700;
     }
     .tick-badge {
       display: inline-flex;
@@ -509,7 +513,7 @@
       position: relative;
       border: 1px solid #2e3d56;
       background: #131b29;
-      border-radius: 22px;
+      border-radius: 24px;
       padding: 5px 7px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
     }
@@ -708,14 +712,18 @@
       height: 36px;
       border: 0;
       border-radius: 18px;
-      background: #3d485d;
-      color: #eef3fc;
-      font-size: 14px;
-      font-weight: 700;
+      background: #22304c;
+      color: #e8f0ff;
       cursor: pointer;
       flex-shrink: 0;
       display: grid;
       place-items: center;
+      padding: 0;
+    }
+    .live-pill:hover { background: #2c3e61; }
+    .live-pill.active-wave {
+      background: #33528a;
+      color: #ffffff;
     }
     .send {
       width: 40px;
@@ -923,7 +931,13 @@
           <button id="plusBtn" class="plus-btn" type="button" title="Menu">+</button>
           <textarea id="prompt" rows="1" placeholder="Ask RAM GPT..."></textarea>
           <button id="micBtn" class="circle-action" type="button" title="Voice Input">🎙️</button>
-          <button id="liveBtn" class="live-pill" type="button" title="Voice Read">▮▮</button>
+          <button id="liveBtn" class="live-pill" type="button" title="Voice">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+              <line x1="6" y1="9" x2="6" y2="15"></line>
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="18" y1="8" x2="18" y2="16"></line>
+            </svg>
+          </button>
           <button id="stopBtn" class="stop-btn hidden" type="button" title="Stop">■</button>
           <button id="sendBtn" class="send hidden" type="button" title="Send">➤</button>
         </div>
@@ -950,6 +964,14 @@
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "ram_gpt_chat_history_v1";
   const MODE_ORDER = ["chat", "video-edit", "video-to-audio", "photo-to-video", "pdf-edit"];
+
+  const SPEAKER_SVG = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+  `;
 
   const messagesEl = $("#messages");
   const promptEl = $("#prompt");
@@ -980,6 +1002,9 @@
   let recognition = null;
   let isRecognizing = false;
   let cachedVoices = [];
+  let ttsQueue = [];
+  let ttsActiveBtn = null;
+  let ttsSessionToken = 0;
 
   function createNewSessionId() {
     return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1446,18 +1471,25 @@
     );
   }
 
-  function cleanTextForSpeech(rawText, containerEl) {
-    const fromDom = containerEl
-      ? Array.from(containerEl.childNodes)
-          .filter(node => !(node.nodeType === 1 && (node.matches("pre") || node.matches(".msg-actions"))))
-          .map(node => node.innerText || "")
-          .join(" ")
-      : "";
-    return String(fromDom || rawText || "")
+  function stripEmojisAndSymbols(str) {
+    return String(str || "")
       .replace(/```[\s\S]*?```/g, " ")
-      .replace(/[#*`_~]/g, " ")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]/gu, " ")
+      .replace(/[#*`_~|•■□▪▫◆◇▲▼►◄→←↑↓]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function cleanTextForSpeech(rawText, containerEl) {
+    let textFromDom = "";
+    if (containerEl) {
+      const clone = containerEl.cloneNode(true);
+      clone.querySelectorAll("pre, .msg-actions, .code-head, .media-card").forEach(el => el.remove());
+      textFromDom = clone.innerText || clone.textContent || "";
+    }
+    const cleaned = stripEmojisAndSymbols(textFromDom || rawText || "");
+    if (cleaned) return cleaned;
+    return stripEmojisAndSymbols(rawText || "");
   }
 
   function detectSpeechLang(text) {
@@ -1468,54 +1500,108 @@
     return "en-IN";
   }
 
+  function splitIntoSpeechChunks(cleanText) {
+    const rawParts = cleanText.match(/[^.!?।]+[.!?।]*|.+$/g) || [cleanText];
+    const chunks = [];
+    for (const part of rawParts) {
+      const t = part.trim();
+      if (!t) continue;
+      if (t.length <= 220) {
+        chunks.push(t);
+      } else {
+        for (let i = 0; i < t.length; i += 220) {
+          const piece = t.slice(i, i + 220).trim();
+          if (piece) chunks.push(piece);
+        }
+      }
+    }
+    return chunks;
+  }
+
   function resetAllSpeakButtons() {
+    ttsQueue = [];
+    ttsActiveBtn = null;
+    $("#liveBtn")?.classList.remove("active-wave");
     document.querySelectorAll(".speak-btn").forEach(btn => {
       btn.classList.remove("speaking");
-      btn.textContent = "🎙️";
+      btn.innerHTML = SPEAKER_SVG;
     });
+  }
+
+  function stopSpeechPlayback() {
+    ttsSessionToken += 1;
+    ttsQueue = [];
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (_) {}
+    }
+    resetAllSpeakButtons();
   }
 
   function speakMessageText(text, btnEl) {
     if (!("speechSynthesis" in window)) return;
-    const clean = String(text || "").trim();
+    const clean = stripEmojisAndSymbols(text).trim();
     if (!clean) return;
 
-    const wasSpeakingThis = btnEl?.classList.contains("speaking");
-    window.speechSynthesis.cancel();
-    resetAllSpeakButtons();
-
+    const wasSpeakingThis = Boolean(btnEl && btnEl.classList.contains("speaking"));
+    stopSpeechPlayback();
     if (wasSpeakingThis) return;
 
-    const chosenLang = detectSpeechLang(clean);
-    const chosenVoice = pickVoiceForLang(chosenLang);
-    const chunks = clean.slice(0, 1400).match(/[^.!?।]+[.!?।]*|.+$/g) || [clean.slice(0, 1400)];
-    let idx = 0;
+    const token = ttsSessionToken;
+    const chunks = splitIntoSpeechChunks(clean);
+    if (!chunks.length) return;
 
+    ttsQueue = chunks;
+    ttsActiveBtn = btnEl || null;
     if (btnEl) {
       btnEl.classList.add("speaking");
       btnEl.textContent = "✕";
+    } else {
+      $("#liveBtn")?.classList.add("active-wave");
     }
 
-    function speakNextChunk() {
-      if (idx >= chunks.length) {
+    function playNext(index) {
+      if (token !== ttsSessionToken) return;
+      if (index >= ttsQueue.length) {
         resetAllSpeakButtons();
         return;
       }
-      const part = chunks[idx++].trim();
-      if (!part) {
-        speakNextChunk();
-        return;
-      }
-      const utter = new SpeechSynthesisUtterance(part);
-      utter.lang = chosenLang;
-      if (chosenVoice) utter.voice = chosenVoice;
-      utter.rate = 1.0;
 
-      utter.onend = () => {
-        speakNextChunk();
+      const segment = ttsQueue[index];
+      const lang = detectSpeechLang(segment);
+      const voice = pickVoiceForLang(lang);
+      const utter = new SpeechSynthesisUtterance(segment);
+      utter.lang = lang;
+      if (voice) utter.voice = voice;
+      utter.rate = 1.0;
+      utter.pitch = 1.0;
+
+      let finished = false;
+      const advance = () => {
+        if (finished || token !== ttsSessionToken) return;
+        finished = true;
+        playNext(index + 1);
       };
+
+      utter.onend = advance;
+      utter.onerror = advance;
+
+      const watchdog = setTimeout(() => {
+        if (!finished && token === ttsSessionToken && !window.speechSynthesis.speaking) {
+          advance();
+        }
+      }, Math.max(2500, segment.length * 110));
+
+      const origEnd = utter.onend;
+      utter.onend = () => {
+        clearTimeout(watchdog);
+        origEnd();
+      };
+      const origErr = utter.onerror;
       utter.onerror = () => {
-        resetAllSpeakButtons();
+        clearTimeout(watchdog);
+        origErr();
       };
 
       try {
@@ -1524,10 +1610,14 @@
       window.speechSynthesis.speak(utter);
     }
 
-    speakNextChunk();
+    playNext(0);
   }
 
   $("#liveBtn").addEventListener("click", () => {
+    if (ttsActiveBtn || $("#liveBtn").classList.contains("active-wave")) {
+      stopSpeechPlayback();
+      return;
+    }
     const lastBtn = [...document.querySelectorAll(".speak-btn")].pop() || null;
     const lastAssistant = [...getActiveSession().messages].reverse().find(m => m.role === "assistant" && m.raw);
     const textToSpeak = lastAssistant?.raw || "RAM GPT ready hai.";
@@ -1581,7 +1671,7 @@
     const row = document.createElement("article");
     row.className = "msg " + role;
     const actionsHtml = role === "assistant"
-      ? `<div class="msg-actions"><button class="speak-btn" type="button" title="Voice">🎙️</button></div>`
+      ? `<div class="msg-actions"><button class="speak-btn" type="button" title="Voice">${SPEAKER_SVG}</button></div>`
       : "";
     row.innerHTML = `
       <div class="avatar">${role === "user" ? "Y" : "R"}</div>
