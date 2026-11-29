@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RAM GPT</title>
   <style>
     :root {
@@ -16,7 +16,6 @@
       --cyan: #28d7e5;
       --green: #31d69a;
       --red: #ff637d;
-      --kb-offset: 0px;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -26,7 +25,6 @@
       color: var(--text);
       font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       min-height: 100%;
-      overflow-x: hidden;
     }
     .app {
       max-width: 1000px;
@@ -308,7 +306,7 @@
 
     main {
       flex: 1;
-      padding: 14px 0 calc(96px + var(--kb-offset));
+      padding: 14px 0 110px;
     }
     .welcome {
       text-align: center;
@@ -435,23 +433,24 @@
       gap: 8px;
     }
     .speak-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: 999px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
       border: 1px solid #2e3f5c;
       background: #141e30;
       color: #dbe7fc;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
       cursor: pointer;
+      padding: 0;
     }
     .speak-btn:hover { background: #1e2d47; }
     .speak-btn.speaking {
-      border-color: #31d69a;
-      background: rgba(49, 214, 154, 0.16);
-      color: #6df2be;
+      border-color: #ff637d;
+      background: rgba(255, 99, 125, 0.2);
+      color: #ff9aaa;
     }
     .tick-badge {
       display: inline-flex;
@@ -499,13 +498,12 @@
 
     .composer-wrap {
       position: fixed;
-      bottom: var(--kb-offset);
+      bottom: 0;
       left: 0;
       right: 0;
       padding: 6px max(10px, calc((100vw - 976px) / 2)) 8px;
       background: linear-gradient(180deg, transparent, #080b13 38%);
       z-index: 30;
-      transition: bottom 0.08s ease-out;
     }
     .composer {
       position: relative;
@@ -982,7 +980,6 @@
   let recognition = null;
   let isRecognizing = false;
   let cachedVoices = [];
-  let baselineViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
   function createNewSessionId() {
     return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1474,7 +1471,7 @@
   function resetAllSpeakButtons() {
     document.querySelectorAll(".speak-btn").forEach(btn => {
       btn.classList.remove("speaking");
-      btn.textContent = "🎙️ Sunao";
+      btn.textContent = "🎙️";
     });
   }
 
@@ -1496,7 +1493,7 @@
 
     if (btnEl) {
       btnEl.classList.add("speaking");
-      btnEl.textContent = "⏹ Roko";
+      btnEl.textContent = "✕";
     }
 
     function speakNextChunk() {
@@ -1584,7 +1581,7 @@
     const row = document.createElement("article");
     row.className = "msg " + role;
     const actionsHtml = role === "assistant"
-      ? `<div class="msg-actions"><button class="speak-btn" type="button" title="Listen">🎙️ Sunao</button></div>`
+      ? `<div class="msg-actions"><button class="speak-btn" type="button" title="Voice">🎙️</button></div>`
       : "";
     row.innerHTML = `
       <div class="avatar">${role === "user" ? "Y" : "R"}</div>
@@ -1957,28 +1954,16 @@ startxref
   function syncKeyboardViewport() {
     if (!composerWrapEl) return;
     const vv = window.visualViewport;
-    let offset = 0;
-
-    if (vv) {
-      if (vv.height > baselineViewportHeight) {
-        baselineViewportHeight = vv.height;
-      }
-      const heightDiff = Math.max(0, Math.round(baselineViewportHeight - vv.height));
-      const innerDiff = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      offset = Math.max(heightDiff, innerDiff);
-    } else {
-      offset = Math.max(0, Math.round(window.outerHeight - window.innerHeight));
+    if (!vv) {
+      composerWrapEl.style.bottom = "0px";
+      document.body.style.paddingBottom = "";
+      return;
     }
-
-    if (offset < 45) offset = 0;
-
-    document.documentElement.style.setProperty("--kb-offset", offset + "px");
-    composerWrapEl.style.bottom = offset + "px";
-
-    if (offset > 0 && document.activeElement === promptEl) {
-      requestAnimationFrame(() => {
-        window.scrollTo({ top: document.body.scrollHeight, behavior: "auto" });
-      });
+    const kbHeight = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    composerWrapEl.style.bottom = kbHeight + "px";
+    document.body.style.paddingBottom = kbHeight + "px";
+    if (kbHeight > 0 && document.activeElement === promptEl) {
+      window.scrollTo({ top: document.body.scrollHeight, behavior: "auto" });
     }
   }
 
@@ -1986,21 +1971,14 @@ startxref
     window.visualViewport.addEventListener("resize", syncKeyboardViewport);
     window.visualViewport.addEventListener("scroll", syncKeyboardViewport);
   }
-  window.addEventListener("resize", () => {
-    if (!window.visualViewport && window.innerHeight > baselineViewportHeight) {
-      baselineViewportHeight = window.innerHeight;
-    }
-    syncKeyboardViewport();
-  });
-
+  window.addEventListener("resize", syncKeyboardViewport);
   promptEl.addEventListener("focus", () => {
     syncKeyboardViewport();
     setTimeout(syncKeyboardViewport, 120);
-    setTimeout(syncKeyboardViewport, 300);
+    setTimeout(syncKeyboardViewport, 280);
   });
-
   promptEl.addEventListener("blur", () => {
-    setTimeout(syncKeyboardViewport, 150);
+    setTimeout(syncKeyboardViewport, 120);
   });
 
   $("#sendBtn").addEventListener("click", sendMessage);
