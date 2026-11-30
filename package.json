@@ -1,7 +1,6 @@
 {
   "name": "ram-gpt",
   "version": "3.0.0",
-  "type": "module",
   "scripts": {
     "start": "node server.cjs"
   },
