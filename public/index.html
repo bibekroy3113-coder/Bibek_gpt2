@@ -928,8 +928,6 @@
     <main>
       <section id="welcome" class="welcome">
         <h1><span class="gradient">RAM GPT</span></h1>
-        <p>Upar <strong>☰</strong> se history kholein, ya neeche <strong>+</strong> dabakar options chunein.</p>
-        <p style="font-size:12px;color:#93a2b9;margin-top:8px;">AI photo editing ke liye photo upload karke likhein: background badlo, object hatao, ya jo edit chahiye.</p>
       </section>
       <div id="messages" class="messages"></div>
     </main>
@@ -953,6 +951,10 @@
           <button class="menu-item active-mode" type="button" data-mode="chat">
             <span class="menu-icon">💬</span>
             <span>Chat</span>
+          </button>
+          <button class="menu-item" type="button" data-mode="ai-photo-edit">
+            <span class="menu-icon">✨</span>
+            <span>AI photo editing</span>
           </button>
           <button class="menu-item" type="button" data-mode="video-edit">
             <span class="menu-icon">🎬</span>
@@ -989,7 +991,7 @@
           <button id="plusBtn" class="plus-btn" type="button" title="Menu">+</button>
           <textarea id="prompt" rows="1" placeholder="Ask RAM GPT..."></textarea>
           <button id="micBtn" class="circle-action" type="button" title="Voice Input">🎙️</button>
-          <button id="liveBtn" class="live-pill" type="button" title="Voice">
+          <button id="liveBtn" class="live-pill active-wave" type="button" title="Voice">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
               <line x1="6" y1="9" x2="6" y2="15"></line>
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -1021,7 +1023,18 @@
   <script>
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "ram_gpt_chat_history_v1";
-  const MODE_ORDER = ["chat", "video-edit", "video-to-audio", "photo-to-video", "pdf-edit", "zip-create"];
+  const MODE_ORDER = ["chat", "ai-photo-edit", "video-edit", "video-to-audio", "photo-to-video", "pdf-edit", "zip-create"];
+
+  // Automatic chat history deletion helper
+  function purgeAllChatHistory() {
+    sessions = [];
+    activeSessionId = createNewSessionId();
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    try { sessionStorage.clear(); } catch (_) {}
+  }
+
+  // Wipe any previously stored history immediately on load
+  try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
 
   const SPEAKER_SVG = `
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1055,7 +1068,7 @@
 
   let mode = "chat";
   let sessions = loadSessionsFromStorage();
-  let activeSessionId = sessions[0]?.id || createNewSessionId();
+  let activeSessionId = createNewSessionId();
   let selectedFile = null;
   let selectedDataUrl = "";
   let busy = false;
@@ -1078,24 +1091,58 @@
   let ttsBaseWordAtStart = 0;
   let ttsBoundarySeen = false;
 
+  let leftChatSession = false;
+
+  function resetToNewChatOnReturn() {
+    if (!leftChatSession) return;
+    leftChatSession = false;
+    aborter?.abort();
+    stopSpeechPlayback(true);
+    purgeAllChatHistory();
+    switchMode("chat", false);
+    messagesEl.innerHTML = "";
+    clearAttachment();
+    $("#welcome")?.classList.remove("hidden");
+    renderHistoryList("");
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      leftChatSession = true;
+    } else {
+      resetToNewChatOnReturn();
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    leftChatSession = true;
+  });
+
+  window.addEventListener("pageshow", event => {
+    if (event.persisted || leftChatSession) {
+      leftChatSession = true;
+      resetToNewChatOnReturn();
+    }
+  });
+
+  window.addEventListener("focus", () => {
+    if (leftChatSession) {
+      resetToNewChatOnReturn();
+    }
+  });
+
   function createNewSessionId() {
     return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
   }
 
   function loadSessionsFromStorage() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+    return [];
   }
 
   function saveSessionsToStorage() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 50)));
-    } catch (_) {}
+    // Auto-delete history: do not persist chat history to storage
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
   }
 
   function getActiveSession() {
@@ -1114,9 +1161,10 @@
 
   function saveMessageToActiveSession(role, html, rawText = "") {
     const sess = getActiveSession();
+    const safeHtml = String(html || "").replace(/src="data:image\/[^"]+"/g, 'src=""');
     sess.messages.push({
       role,
-      html,
+      html: safeHtml,
       raw: typeof rawText === "string" ? rawText : String(rawText || ""),
       time: Date.now()
     });
@@ -1223,7 +1271,7 @@
   function startFreshSession(closeDrawer = true) {
     aborter?.abort();
     stopSpeechPlayback(true);
-    activeSessionId = createNewSessionId();
+    purgeAllChatHistory();
     switchMode("chat", false);
     messagesEl.innerHTML = "";
     clearAttachment();
@@ -1327,6 +1375,8 @@
 
     if (mode === "chat") {
       topModeLabel.textContent = "• Chat";
+    } else if (mode === "ai-photo-edit") {
+      topModeLabel.textContent = "• AI photo edit";
     } else if (mode === "video-edit") {
       topModeLabel.textContent = "• Video editing";
     } else if (mode === "video-to-audio") {
@@ -1579,8 +1629,11 @@
       clone.querySelectorAll("pre, .msg-actions, .code-head, .media-card").forEach(el => el.remove());
       textFromDom = clone.innerText || clone.textContent || "";
     }
-    const result = stripEmojisAndSymbols(textFromDom || rawText || "");
-    return result.trim();
+    const preferred = String(rawText || "").trim().length >= String(textFromDom || "").trim().length
+      ? (rawText || textFromDom || "")
+      : (textFromDom || rawText || "");
+    const result = stripEmojisAndSymbols(preferred);
+    return result.trim() || "Hello.";
   }
 
   function detectSpeechLang(text) {
@@ -1619,7 +1672,9 @@
   }
 
   function resetVisualSpeakState() {
-    $("#liveBtn")?.classList.remove("active-wave");
+    if (!autoVoiceEnabled) {
+      $("#liveBtn")?.classList.remove("active-wave");
+    }
     document.querySelectorAll(".speak-btn").forEach(btn => {
       btn.classList.remove("speaking");
       btn.innerHTML = SPEAKER_SVG;
@@ -1714,8 +1769,8 @@
     const remainingWords = ttsWords.slice(safeStart);
     let phrase = remainingWords.join(" ").trim() || ttsWords[ttsWords.length - 1] || "Hello.";
 
-    if (phrase.length <= 14 && !/[.!?।]$/.test(phrase)) {
-      phrase = phrase + ".";
+    if (phrase.length <= 16 && !/[.!?।]$/.test(phrase)) {
+      phrase = `${phrase}.`;
     }
 
     try {
@@ -1740,8 +1795,8 @@
     ttsCurrentUtterance = utter;
     utter.lang = lang;
     if (voice) utter.voice = voice;
-    utter.rate = phrase.length <= 14 ? 0.94 : 0.96;
-    utter.pitch = 1.08;
+    utter.rate = phrase.length <= 16 ? 0.92 : 0.98;
+    utter.pitch = 1.05;
     utter.volume = 1.0;
 
     let finished = false;
@@ -1810,6 +1865,22 @@
         finishAll();
       }
     }, 55);
+  }
+
+  let autoVoiceEnabled = true;
+
+  function speakFullAiReply(rawOrDomText, btnEl = null) {
+    if (!autoVoiceEnabled || !("speechSynthesis" in window)) return;
+    const spoken = cleanTextForSpeech(rawOrDomText, null);
+    if (!spoken) return;
+    stopSpeechPlayback(true);
+    ttsCurrentText = spoken;
+    ttsWords = tokenizeSpeechWords(spoken);
+    ttsWordIndex = 0;
+    ttsBaseWordAtStart = 0;
+    ttsBoundarySeen = false;
+    ttsCurrentButton = btnEl || null;
+    startPlaybackFromWord(0, btnEl);
   }
 
   function speakMessageText(text, btnEl) {
@@ -2317,21 +2388,62 @@ startxref
     return /(edit|change|replace|remove|erase|add|put|make|create|background|face|hair|dress|shirt|clothes|kapde|kapda|chehra|चेहरा|फोटो एडिट|बैकग्राउंड|हटा|हटाओ|जोड़|जोड़ो|बदलो|बदल दो|बना दो|लगा दो|पीछे|पिछला|फेस)/i.test(q);
   }
 
-  async function requestPhotoEdit(file, promptText) {
+  const OPENAI_PHOTO_API_KEY = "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";
+
+  async function requestDirectOpenAiPhotoEdit(file, promptText) {
     const fd = new FormData();
-    fd.append("image", file);
-    fd.append("prompt", promptText);
-    const response = await fetch("/api/image-edit", {
+    const cleanPrompt = `Clean, high-quality, sharp photo edit preserving original subject identity and natural details: ${promptText}`;
+    fd.append("model", "gpt-image-1");
+    fd.append("prompt", cleanPrompt);
+    fd.append("size", "1024x1024");
+
+    if (file) {
+      fd.append("image", file, file.name || "photo.png");
+    } else {
+      const basePng = await buildFramePreview(promptText, null, "");
+      const blob = await (await fetch(basePng)).blob();
+      fd.append("image", blob, "canvas.png");
+    }
+
+    const res = await fetch("https://api.openai.com/v1/images/edits", {
       method: "POST",
+      headers: {
+        "Authorization": `Bearer ${OPENAI_PHOTO_API_KEY}`
+      },
       signal: aborter.signal,
       body: fd
     });
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, "Photo editing failed"));
+
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, "OpenAI photo editing failed"));
     }
-    const result = await response.json();
-    if (!result.image) throw new Error("Edited image was not returned.");
-    return result.image;
+
+    const data = await res.json();
+    const item = data?.data?.[0];
+    if (item?.b64_json) return `data:image/png;base64,${item.b64_json}`;
+    if (item?.url) return item.url;
+    throw new Error("OpenAI se edited image nahi mili.");
+  }
+
+  async function requestPhotoEdit(file, promptText) {
+    const fd = new FormData();
+    if (file) fd.append("image", file);
+    fd.append("prompt", promptText);
+    fd.append("provider", "openai");
+    try {
+      const response = await fetch("/api/image-edit", {
+        method: "POST",
+        signal: aborter.signal,
+        body: fd
+      });
+      if (response.ok) {
+        const result = await response.json();
+        if (result.image) return result.image;
+      }
+    } catch (err) {
+      if (err.name === "AbortError") throw err;
+    }
+    return await requestDirectOpenAiPhotoEdit(file, promptText);
   }
 
   async function sendMessage() {
@@ -2368,7 +2480,6 @@ Telegram DM: @Indian_Hacker_rAM
 
     addMessage("user", `<p>${escapeHTML(text)}</p>`, text, true);
 
-    // AI translates the creator response into the user's language.
     const languageInstruction = `
 IMPORTANT LANGUAGE RULE:
 
@@ -2395,10 +2506,10 @@ Do not invent any other creator.
 Do not answer in a different language.
 `;
 
-    // Use your existing AI request function here with:
-    // languageInstruction + replyText
-
     addMessage("assistant", renderMarkdown(replyText), replyText, true);
+    const lastCreatorBtn = [...document.querySelectorAll(".speak-btn")].pop() || null;
+    autoVoiceEnabled = true;
+    speakFullAiReply(replyText, lastCreatorBtn);
 
     return;
 }
@@ -2504,16 +2615,24 @@ Do not answer in a different language.
         return;
       }
 
-
-      if (currentFile && currentFile.type && currentFile.type.startsWith("image/") && isPhotoEditRequest(text)) {
-        const editedImage = await requestPhotoEdit(currentFile, text);
+      if (currentMode === "ai-photo-edit" || (currentFile && currentFile.type && currentFile.type.startsWith("image/") && isPhotoEditRequest(text))) {
+        if (!currentFile && !text) {
+          addMessage("assistant", "<p>Photo select karein ya edit prompt likhein.</p>", "Prompt required", true);
+          return;
+        }
+        const editInstruction = text || "Enhance photo cleanly, improve lighting and sharpness while keeping original face and details";
+        const editedImage = await requestPhotoEdit(currentFile, editInstruction);
         const outHtml = `
           <div class="media-card">
-            <img src="${editedImage}" alt="AI edited photo" />
-            <a class="download" href="${editedImage}" download="ram-gpt-edited-photo.png">Download Edited Photo</a>
+            <img src="${editedImage}" alt="OpenAI edited photo" />
+            <a class="download" href="${editedImage}" download="ram-gpt-openai-photo.png">Download Edited Photo</a>
           </div>
-          <div class="tick-badge">✓ AI Photo Edit Complete</div>`;
-        addMessage("assistant", outHtml, "AI photo edit: " + text, true);
+          <div class="tick-badge">✓ OpenAI Photo Edit Complete</div>`;
+        const editSpeech = `Photo edit complete ho gayi hai: ${editInstruction}`;
+        addMessage("assistant", outHtml, editSpeech, true);
+        const lastEditBtn = [...document.querySelectorAll(".speak-btn")].pop() || null;
+        autoVoiceEnabled = true;
+        speakFullAiReply(editSpeech, lastEditBtn);
         return;
       }
 
@@ -2541,14 +2660,45 @@ Do not answer in a different language.
           signal: aborter.signal,
           body: JSON.stringify({
             prompt: text || (currentFile ? `Uploaded file: ${currentFile.name}` : ""),
-            messages: recentHistory
+            messages: recentHistory,
+            provider: "openai"
           })
         });
       }
 
       if (!res.ok) {
-        const errMsg = await readErrorMessage(res, "Chat request failed");
-        throw new Error(errMsg);
+        // Fallback directly to OpenAI Chat Completions with configured OpenAI key
+        const directMsgs = [
+          { role: "system", content: "You are RAM GPT, a helpful AI assistant created by Ram Bhai (@Indian_Hacker_rAM). Reply clearly and naturally in the user's language." },
+          ...recentHistory,
+          { role: "user", content: text || (currentFile ? `Uploaded file: ${currentFile.name}` : "") }
+        ];
+        const oaiRes = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${OPENAI_PHOTO_API_KEY}`
+          },
+          signal: aborter.signal,
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: directMsgs
+          })
+        });
+        if (!oaiRes.ok) {
+          const errMsg = await readErrorMessage(oaiRes, "OpenAI chat request failed");
+          throw new Error(errMsg);
+        }
+        const oaiData = await oaiRes.json();
+        fullText = oaiData?.choices?.[0]?.message?.content?.trim() || "Koi jawab nahi aaya.";
+        targetEl.innerHTML = renderMarkdown(fullText);
+        const parentArticle = targetEl.closest(".msg");
+        if (parentArticle) parentArticle.dataset.raw = fullText;
+        saveMessageToActiveSession("assistant", renderMarkdown(fullText), fullText);
+        const latestSpeakBtn = parentArticle?.querySelector(".speak-btn") || null;
+        autoVoiceEnabled = true;
+        speakFullAiReply(fullText, latestSpeakBtn);
+        return;
       }
 
       const reader = res.body.getReader();
@@ -2589,10 +2739,16 @@ Do not answer in a different language.
       const parentArticle = targetEl.closest(".msg");
       if (parentArticle) parentArticle.dataset.raw = fullText;
       saveMessageToActiveSession("assistant", renderMarkdown(fullText), fullText);
+      const latestSpeakBtn = parentArticle?.querySelector(".speak-btn") || null;
+      speakFullAiReply(fullText, latestSpeakBtn);
     } catch (err) {
       if (err.name !== "AbortError") {
-        const errHtml = `<p class="error">Error: ${escapeHTML(err.message || "Kuch galat hua")}</p>`;
-        addMessage("assistant", errHtml, "", true);
+        const errMsgText = err.message || "Kuch galat hua";
+        const errHtml = `<p class="error">Error: ${escapeHTML(errMsgText)}</p>`;
+        addMessage("assistant", errHtml, errMsgText, true);
+        const lastErrBtn = [...document.querySelectorAll(".speak-btn")].pop() || null;
+        autoVoiceEnabled = true;
+        speakFullAiReply(errMsgText, lastErrBtn);
       }
     } finally {
       switchMode("chat", false);
@@ -2642,6 +2798,10 @@ Do not answer in a different language.
     syncKeyboardViewport();
   });
 
+  window.addEventListener("beforeunload", () => {
+    purgeAllChatHistory();
+  });
+  
   switchMode("chat", false);
   renderSessionOnScreen(activeSessionId);
   syncActionButtons();
