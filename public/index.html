@@ -2340,16 +2340,68 @@ startxref
     const hasFile = Boolean(selectedFile);
     if (!text && !hasFile) return;
 
-    const creatorRegex = /\b(kisne banaya|tumko kisne banaya|tumhe kisne banaya|tujhe kisne banaya|who made you|who created you|creator|owner kaun hai|ram bhai)\b/i;
-    if (!hasFile && creatorRegex.test(text)) {
-      const replyText = "Mujhe **Ram Bhai** ne banaya hai — ek kamaal ke software engineer. Logic, code aur poore system ka architecture unhi ne taiyaar kiya hai.\n\nRam bhai ka contact telegram DM @Indian_Hacker_rAM";
-      promptEl.value = "";
-      promptEl.style.height = "auto";
-      syncActionButtons();
-      addMessage("user", `<p>${escapeHTML(text)}</p>`, text, true);
-      addMessage("assistant", renderMarkdown(replyText), replyText, true);
-      return;
-    }
+    const creatorRegex = /(?:who\s+(?:made|created|built|developed)\s+you|who\s+is\s+your\s+(?:creator|developer|owner|maker)|who\s+are\s+you\s+made\s+by|your\s+creator|your\s+developer|your\s+maker|creator\s+name|owner\s+kaun\s+hai|kisne\s+(?:bhi\s+)?(?:banaya|banaaya)|tumko\s+kisne\s+banaya|tumhe\s+kisne\s+banaya|tujhe\s+kisne\s+banaya|aapko\s+kisne\s+banaya|banane\s+wala\s+kaun\s+hai|tumhara\s+creator\s+kaun\s+hai|তোমাকে\s+কে\s+বানিয়েছে|তোমাকে\s+কে\s+তৈরি\s+করেছে|تمہیں\s+کس\s+نے\s+بنایا|من\s+صنعك|من\s+خلقك|кто\s+тебя\s+создал|quien\s+te\s+creo|qui\s+t'a\s+créé|chi\s+ti\s+ha\s+creato|wer\s+hat\s+dich\s+erschaffen|谁创造了你|誰創造了你|あなたを作ったのは誰|누가\s+너를\s+만들었|तुम्हें\s+किसने\s+बनाया|तुम्हारा\s+निर्माता\s+कौन\s+है)/i;
+
+if (!hasFile && creatorRegex.test(text)) {
+
+    const replyText = `
+🌟 **RAM GPT – MY CREATOR** 🌟
+
+❤️ My creator is **RAM BHAI**.
+
+👑 Ram Bhai is the creator and developer of RAM GPT.
+
+💻 He designed the concept, identity, interface and custom system of RAM GPT.
+
+🚀 **MY IDENTITY**
+I am RAM GPT, an AI assistant developed by Ram Bhai.
+
+📲 **CONTACT MY CREATOR**
+Telegram DM: @Indian_Hacker_rAM
+
+💎 Proud to be RAM GPT!
+`;
+
+    promptEl.value = "";
+    promptEl.style.height = "auto";
+    syncActionButtons();
+
+    addMessage("user", `<p>${escapeHTML(text)}</p>`, text, true);
+
+    // AI translates the creator response into the user's language.
+    const languageInstruction = `
+IMPORTANT LANGUAGE RULE:
+
+The user's message is:
+${text}
+
+Understand the language used in the user's message.
+
+Translate and rewrite the complete following creator response into EXACTLY the SAME LANGUAGE as the user's message.
+
+This applies to ALL languages worldwide, including Hindi, Bengali, Assamese, English, Arabic, Chinese, Japanese, French, Spanish, Russian and every other language.
+
+If the user writes in Roman Hindi, reply in Roman Hindi.
+If the user writes in Bengali script, reply in Bengali script.
+If the user writes in Assamese, reply in Assamese.
+If the user writes in English, reply in English.
+
+Preserve the stylish formatting and emojis.
+
+Never change the creator's name: RAM BHAI.
+Never change the Telegram username: @Indian_Hacker_rAM.
+
+Do not invent any other creator.
+Do not answer in a different language.
+`;
+
+    // Use your existing AI request function here with:
+    // languageInstruction + replyText
+
+    addMessage("assistant", renderMarkdown(replyText), replyText, true);
+
+    return;
+}
 
     const currentFile = selectedFile;
     const currentDataUrl = selectedDataUrl;
