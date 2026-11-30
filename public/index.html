@@ -1337,14 +1337,17 @@
   async function checkHealth() {
     try {
       const res = await fetch("/api/health", { cache: "no-store" });
-      if (!res.ok) throw new Error("Health check failed");
-      const data = await res.json();
-      if (data.hasGroqKey) {
-        setHealthStatus(true, "Online");
-      } else {
-        setHealthStatus(false, "API key missing");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.hasGroqKey || OPENAI_PHOTO_API_KEY) {
+          setHealthStatus(true, "OpenAI Active");
+          return;
+        }
       }
-    } catch (_) {
+    } catch (_) {}
+    if (OPENAI_PHOTO_API_KEY) {
+      setHealthStatus(true, "OpenAI Direct Active");
+    } else {
       setHealthStatus(false, "Offline");
     }
   }
@@ -2383,18 +2386,63 @@ startxref
   }
 
 
-  function isPhotoEditRequest(text) {
-    const q = String(text || "").toLowerCase();
-    return /(edit|change|replace|remove|erase|add|put|make|create|background|face|hair|dress|shirt|clothes|kapde|kapda|chehra|चेहरा|फोटो एडिट|बैकग्राउंड|हटा|हटाओ|जोड़|जोड़ो|बदलो|बदल दो|बना दो|लगा दो|पीछे|पिछला|फेस)/i.test(q);
+  function isPhotoEditRequest(text, hasImage = false) {
+    const q = String(text || "").trim().toLowerCase();
+    if (!q && hasImage) return false;
+    if (/(edit|change|replace|remove|erase|add|put|make|create|background|face|hair|dress|shirt|clothes|kapde|kapda|chehra|bike|car|person|object|sky|bg|blur|color|colour|crop|zoom|enhance|fix|clean|चेहरा|फोटो एडिट|बैकग्राउंड|हटा|हटाओ|मिटा|मिटाओ|निकाल|निकालो|जोड़|जोड़ो|बदलो|बदल दो|बना दो|लगा दो|पीछे|पिछला|फेस|गायब|कर दो|kar do|karo|hatao|mita)/i.test(q)) {
+      return true;
+    }
+    // If an image is attached and user gives a short smart instruction (like "bike gayab", "piche jungle", "night look", "sunglasses"), treat as photo edit
+    if (hasImage && q.length > 0 && q.length <= 90 && !/(kya hai|kaun hai|explain|samjhao|read|text|ocr|error|bug|code|likho)/i.test(q)) {
+      return true;
+    }
+    return false;
   }
 
   const OPENAI_PHOTO_API_KEY = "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";
 
+  async function buildSmartEditPrompt(userInstruction, hasImage) {
+    const raw = String(userInstruction || "").trim();
+    if (!raw) {
+      return "Enhance this photo naturally with crisp lighting, clean colors, and sharp details while keeping the person's face, body, and scene completely authentic.";
+    }
+    try {
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${OPENAI_PHOTO_API_KEY}`
+        },
+        signal: aborter.signal,
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          temperature: 0.3,
+          messages: [
+            {
+              role: "system",
+              content: "Convert the user's short or casual Hindi/Hinglish/English photo instruction into one clear, exact image-editing prompt for OpenAI image edits. Preserve the main subject's face, identity, and natural surroundings unless asked to change them. Output ONLY the refined English image-edit prompt."
+            },
+            {
+              role: "user",
+              content: `Has input image: ${hasImage ? "yes" : "no"}. User instruction: ${raw}`
+            }
+          ]
+        })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const refined = d?.choices?.[0]?.message?.content?.trim();
+        if (refined) return refined;
+      }
+    } catch (_) {}
+    return `Perform this exact edit cleanly and naturally while preserving the main subject's face and realistic surroundings: ${raw}`;
+  }
+
   async function requestDirectOpenAiPhotoEdit(file, promptText) {
     const fd = new FormData();
-    const cleanPrompt = `Clean, high-quality, sharp photo edit preserving original subject identity and natural details: ${promptText}`;
+    const smartPrompt = await buildSmartEditPrompt(promptText, Boolean(file));
     fd.append("model", "gpt-image-1");
-    fd.append("prompt", cleanPrompt);
+    fd.append("prompt", smartPrompt);
     fd.append("size", "1024x1024");
 
     if (file) {
@@ -2615,7 +2663,7 @@ Do not answer in a different language.
         return;
       }
 
-      if (currentMode === "ai-photo-edit" || (currentFile && currentFile.type && currentFile.type.startsWith("image/") && isPhotoEditRequest(text))) {
+      if (currentMode === "ai-photo-edit" || (currentFile && currentFile.type && currentFile.type.startsWith("image/") && isPhotoEditRequest(text, true))) {
         if (!currentFile && !text) {
           addMessage("assistant", "<p>Photo select karein ya edit prompt likhein.</p>", "Prompt required", true);
           return;
@@ -2669,7 +2717,7 @@ Do not answer in a different language.
       if (!res.ok) {
         // Fallback directly to OpenAI Chat Completions with configured OpenAI key
         const directMsgs = [
-          { role: "system", content: "You are RAM GPT, a helpful AI assistant created by Ram Bhai (@Indian_Hacker_rAM). Reply clearly and naturally in the user's language." },
+          { role: "system", content: "You are RAM GPT, a smart, natural, human-like AI assistant created by Ram Bhai (@Indian_Hacker_rAM). Understand even short, casual, incomplete, or Hinglish/Hindi/English hints effortlessly without asking unnecessary questions. Directly act on what the user usually means and reply in the exact language and tone of the user." },
           ...recentHistory,
           { role: "user", content: text || (currentFile ? `Uploaded file: ${currentFile.name}` : "") }
         ];
